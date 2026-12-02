@@ -198,7 +198,8 @@
         <li>Mehrere Flächen dürfen sich überlagern – so liegt z. B. ein Wegerecht über der Teilfläche.</li>
         <li><b>Strg+Z</b>: rückgängig</li>
         <li><b>Weiterbearbeiten</b>: eine hier gespeicherte PDF einfach wieder öffnen – Flächen, Linien, Maße und Zuschnitt sind wieder bearbeitbar.</li>
-        <li><b>✂ Zuschneiden</b> (oben): Rahmen ziehen – die PDF enthält dann nur den Ausschnitt.</li>
+        <li><b>✂ Zuschneiden</b> (oben): Rahmen ziehen – die PDF enthält dann nur den Ausschnitt, groß auf eine A4-Seite gesetzt.</li>
+        <li><b>Druck</b>: Die gespeicherte PDF hat immer A4 (Hoch- oder Querformat passend zum Ausschnitt) – im Druckdialog „Tatsächliche Größe“ oder „An Seite anpassen“ wählen, beides füllt das Blatt.</li>
       </ul>
     </div>
     <footer>
@@ -853,15 +854,29 @@
         if (n > 1) page.pushOperators(O.popGraphicsState());
       });
     }
-    // Original und Bearbeitung unsichtbar anhängen – so lässt sich die PDF später im Werkzeug weiterbearbeiten
-    await doc.attach(pdfBytes, ORIGINAL_DATEI, { mimeType: "application/pdf", description: "Original-Lageplan (für Lageplan schraffieren)" });
-    await doc.attach(new TextEncoder().encode(JSON.stringify(projektDaten())), PROJEKT_DATEI, { mimeType: "application/json", description: "Bearbeitungsdaten (für Lageplan schraffieren)" });
-    for (const [i, r] of Object.entries(crops)) {
-      const page = doc.getPage(+i);
-      page.setMediaBox(r.x, r.y, r.w, r.h); page.setCropBox(r.x, r.y, r.w, r.h);
-      try { page.setTrimBox(r.x, r.y, r.w, r.h); page.setBleedBox(r.x, r.y, r.w, r.h); page.setArtBox(r.x, r.y, r.w, r.h); } catch (e) {}
+    // Ausgabe immer auf A4: jede Seite (bzw. ihr Zuschnitt) samt Schraffur, Linien und Beschriftung
+    // wird auf ein A4-Blatt gesetzt – Hoch- oder Querformat passend zum Ausschnitt, möglichst groß.
+    const fertig = await PDFDocument.load(await doc.save(), { ignoreEncryption: true });
+    const out = await PDFDocument.create();
+    const A4K = 595.28, A4L = 841.89, RAND = mm(8);
+    for (let i = 0; i < fertig.getPageCount(); i++) {
+      const src = fertig.getPage(i), rot = ((src.getRotation().angle % 360) + 360) % 360;
+      const cb = src.getCropBox();
+      const r = crops[i] || { x: cb.x, y: cb.y, w: cb.width, h: cb.height };
+      const bb = { left: r.x, bottom: r.y, right: r.x + r.w, top: r.y + r.h };
+      const emb = await out.embedPage(src, bb);
+      const quer = r.w >= r.h, W = quer ? A4L : A4K, H = quer ? A4K : A4L;
+      // Seite schon (fast) A4 und nicht zugeschnitten: Maßstab 1:1 lassen
+      const schonA4 = !crops[i] && Math.abs(r.w - W) < W * 0.03 && Math.abs(r.h - H) < H * 0.03;
+      const f = schonA4 ? Math.min(W / r.w, H / r.h) : Math.min((W - 2 * RAND) / r.w, (H - 2 * RAND) / r.h);
+      const page = out.addPage([W, H]);
+      page.drawPage(emb, { x: (W - r.w * f) / 2, y: (H - r.h * f) / 2, width: r.w * f, height: r.h * f });
+      if (rot) page.setRotation(degrees(rot));
     }
-    return await doc.save();
+    // Original und Bearbeitung unsichtbar anhängen – so lässt sich die PDF später im Werkzeug weiterbearbeiten
+    await out.attach(pdfBytes, ORIGINAL_DATEI, { mimeType: "application/pdf", description: "Original-Lageplan (für Lageplan schraffieren)" });
+    await out.attach(new TextEncoder().encode(JSON.stringify(projektDaten())), PROJEKT_DATEI, { mimeType: "application/json", description: "Bearbeitungsdaten (für Lageplan schraffieren)" });
+    return await out.save();
   }
 
   // ---------- Vorgangsnummer, Dateiname, Ablageordner ----------
