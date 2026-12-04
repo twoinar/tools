@@ -39,6 +39,11 @@ Jedes Tool liegt in einem eigenen Unterordner und läuft vollständig im Browser
   Versionszeile steht in der Seitenleiste. Wird über die Aktion „Tools intern: öffentliche Tools übernehmen“
   (`werkzeuge/intern-tools.py`, Liste `werkzeuge/intern-tools.json`) unverändert auch nach Tools intern übernommen
   und erscheint so auch als Kachel im Claude-Fenster.
+- `scheidungsfolgen/` – Notarkosten Scheidungsfolgenvereinbarung: setzt die Geschäftswerte zusammen (Gütertrennung
+  § 100, Zugewinnverzicht mind. 5.000 €, Grundbesitz als Austausch, Unterhalt 45 % der Einkommensdifferenz × 10 bzw. 2 Jahre,
+  Versorgungsausgleich ½ des höheren Anrechts, Erb-/Pflichtteilsverzicht, Vollmacht mit § 94, Zustimmung Scheidung 5.000 € u. a.)
+  und berechnet Beurkundung, Vollzug, Betreuung, Treuhand, Auslagen und geschätzte Grundbuchkosten. Eine HTML-Datei,
+  Eingaben nur im Browser. Wird über `werkzeuge/intern-tools.json` auch nach Tools intern übernommen.
 - Grundbucheinsicht Brandenburg: nur ein Link auf die Anmeldeseite (Karte in Tools intern über den
   `url`-Eintrag in `werkzeuge/intern-tools.json`, Kachel im Claude-Fenster fest in `claude-starter/web/claude.js`).
   Den Grundbuchabruf nie automatisieren, keine Anmeldedaten speichern (Nutzungsbedingungen der OLGe).

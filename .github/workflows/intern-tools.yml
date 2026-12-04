@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "lageplan/**"
+      - "scheidungsfolgen/**"
       - "werkzeuge/intern-tools.json"
       - "werkzeuge/intern-tools.py"
       - ".github/workflows/intern-tools.yml"

@@ -6,6 +6,12 @@
     "nach": "geldwaesche"
   },
   {
+    "ordner": "scheidungsfolgen",
+    "titel": "⚖️ Notarkosten Scheidungsfolgen",
+    "text": "Geschäftswerte einer Scheidungsfolgenvereinbarung zusammensetzen, Gebühren nach Tabelle B",
+    "nach": "lageplan"
+  },
+  {
     "url": "https://grundbuch.brandenburg.de/solumstar/anmeldung.htm",
     "titel": "📖 Grundbucheinsicht Brandenburg",
     "text": "Anmeldung zum Grundbuchabruf (SolumSTAR), öffnet im neuen Tab"
