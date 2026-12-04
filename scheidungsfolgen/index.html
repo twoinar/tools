@@ -350,7 +350,7 @@ function calc(){
  if(on('on_gr')){let txt=[];
   if(gm!=='zg'){const w1=vm(v('a1'),v('p1')),w2=vm(v('a2'),v('p2'));it.push({t:'Ehevertrag: Gütertrennung',vs:'§ 100 Abs. 1 GNotKG',w:w1+w2,r:2});txt.push(`Gütertrennung: ${n1} ${eur(w1)} + ${n2} ${eur(w2)}`)}
   if(gm!=='gt'){let a;if(val('zg_m')==='d')a=v('zg_b');else{const z1=Math.max(0,v('ev1')-v('av1')),z2=Math.max(0,v('ev2')-v('av2'));a=Math.abs(z1-z2)/2;txt.push(`Zugewinn ${n1} ${eur(z1)}, ${n2} ${eur(z2)} → Ausgleich ${eur(a)}`)}
-   zgVal=a>0?a:v('zgmin');if(!(on('on_gb')&&on('gb_zg')))it.push({t:'Verzicht auf Zugewinnausgleich',vs:a>0?'§ 97 Abs. 1 GNotKG – Ausgleichsforderung':'§ 36 Abs. 3 GNotKG – Auffangwert, kein Anspruch beziffert',w:zgVal,r:2});txt.push(`Zugewinnverzicht: ${eur(zgVal)}${on('on_gb')&&on('gb_zg')?' – geht in den Austausch mit dem Grundbesitz ein':''}`)}
+   zgVal=a>0?a:v('zgmin');if(!(on('on_gb')&&on('gb_zg'))&&(a>0||gm!=='both'))it.push({t:'Verzicht auf Zugewinnausgleich',vs:a>0?'§ 97 Abs. 1 GNotKG – Ausgleichsforderung':'§ 36 Abs. 3 GNotKG – Auffangwert, kein Anspruch beziffert',w:zgVal,r:2});txt.push(gm==='both'&&!(a>0)?'Zugewinnverzicht neben Gütertrennung ohne bezifferten Anspruch: kein eigener Wert':`Zugewinnverzicht: ${eur(zgVal)}${on('on_gb')&&on('gb_zg')?' – geht in den Austausch mit dem Grundbesitz ein':''}`)}
   C('c_gr',txt.join(' · '))}
  // Grundbesitz
  let gbL=0;if(on('on_gb')){gbL=v('gb_w')*num(val('gb_a'));const link=on('gb_zg')&&on('on_gr')&&gm!=='gt';const geg=v('gb_s')+v('gb_z')+(link?zgVal:0);const w=Math.max(gbL,geg);
@@ -426,7 +426,7 @@ function calc(){
  if(on('on_gr')&&gm!=='zg'&&LISTS.some(k=>VL[k].length)){L.push('','Vermögensaufstellung (§ 100):');[[1,n1],[2,n2]].forEach(([i,n])=>{L.push('  '+n+':');VL['a'+i].forEach(r=>L.push(`    ${r.t||'Aktivum'}: ${eur(num(r.b))}`));VL['p'+i].forEach(r=>L.push(`    ./. ${r.t||'Verbindlichkeit'}: ${eur(num(r.b))}`))})}
  L.push('','Gebühren und Auslagen:');
  fl.forEach(x=>L.push(`  ${x.kv} ${x.t}${x.r?' '+rs(x.r):''}${x.w?' aus '+eur(x.w):''}: ${eur(x.f)}`));
- L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.4, Stand 04.12.2026');
+ L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.5, Stand 04.12.2026');
  $('tmp').value=L.join('\n');
  save()}
 
@@ -440,6 +440,6 @@ if(st){load(st);$('sample').textContent=''}else load(SAMPLE);
 calc();
 }
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.4 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.5 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
