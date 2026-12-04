@@ -128,21 +128,21 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 <div class="bd"><div class="grid">
  <label class="f">Verkehrswert (leer = aus Grundbesitz)<input type="text" inputmode="decimal" data-k="vk_w"></label>
  <label class="f">Bewertung der Verkaufspflicht<select data-k="vk_m">
-  <option value="rest">nur noch nicht erfasster Anteil (übriger Anteil steckt im Übernahmerecht)</option>
-  <option value="ganz">ganzes Grundstück</option>
-  <option value="teil">Teilwert in %</option></select></label>
- <label class="f">Teilwert in %<input type="text" inputmode="decimal" data-k="vk_p"></label>
+  <option value="rest">wechselseitig: Gesamtwert abzüglich des kleinsten Anteils</option>
+  <option value="ganz">ganzes Grundstück</option></select></label>
+ <label class="f">Kleinster Miteigentumsanteil<select data-k="vk_k"><option value="0.5">½</option><option value="0.3333333333">⅓</option><option value="0.25">¼</option></select></label>
  <label class="f">Wechselseitige Verkaufsvollmachten<select data-k="vk_v">
   <option value="gl">gegenstandsgleich – Durchführung (§ 109 Abs. 1)</option>
   <option value="ges">gesondert: je ½ des Anteilswerts (§ 98 Abs. 1), Satz 1,0</option>
   <option value="0">keine Vollmachten</option></select></label>
-</div><p class="calc" id="c_vk"></p></div></section>
+</div><p class="note">Kein Abschlag für die Bedingung: Die Wahrscheinlichkeit der Ausübung bleibt nach dem GNotKG außer Betracht (OLG Köln 2 Wx 242/18).</p><p class="calc" id="c_vk"></p></div></section>
 
 <section class="sec" id="s_nz"><label class="hd"><input type="checkbox" data-k="on_nz">Nutzungs- und Lastenregelung<small>§§ 52, 97 Abs. 3</small></label>
 <div class="bd"><div class="grid c3">
  <label class="f">Mietwert des überlassenen Anteils mtl.<input type="text" inputmode="decimal" data-k="nz_m"></label>
  <label class="f">Übernommene Lasten/Raten für diesen Anteil jährl.<input type="text" inputmode="decimal" data-k="nz_g"></label>
- <label class="f">Dauer (Jahre, höchstens 20)<input type="text" inputmode="decimal" data-k="nz_j"></label>
+ <label class="f">Dauer<select data-k="nz_d"><option value="b">bestimmt (Jahre eintragen, höchstens 20)</option><option value="u">unbestimmt – 10 Jahre (§ 52 Abs. 3 S. 2)</option></select></label>
+ <label class="f">Jahre (bei bestimmter Dauer)<input type="text" inputmode="decimal" data-k="nz_j"></label>
 </div><p class="note">Alleinnutzung gegen Übernahme von Lasten und Darlehensraten: Austausch, der höhere Wert zählt.</p><p class="calc" id="c_nz"></p></div></section>
 
 <section class="sec on fix" id="ekBox"><div class="hd">Einkommen für den Unterhalt<small>bereinigt netto, monatlich</small></div>
@@ -153,18 +153,23 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 <section class="sec" id="s_nu"><label class="hd"><input type="checkbox" data-k="on_nu">Nachehelicher Unterhalt<small>Verzicht / Regelung</small></label>
 <div class="bd"><div class="grid">
  <label class="f">Abweichend: vereinbarter Unterhalt mtl.<input type="text" inputmode="decimal" data-k="nu_o" placeholder="leer = Quote × Differenz"></label>
+ <label class="f">Alter des Berechtigten (§ 52 Abs. 4)<input type="text" inputmode="decimal" data-k="nu_a" placeholder="optional"></label>
+ <label class="f">Abschlag § 52 Abs. 6 S. 3 (%)<input type="text" inputmode="decimal" data-k="nu_x" placeholder="optional"></label>
  <label class="f">Laufzeit (Jahre)<input type="text" inputmode="decimal" data-k="nu_j"></label>
 </div><p class="calc" id="c_nu"></p></div></section>
 
 <section class="sec" id="s_tu"><label class="hd"><input type="checkbox" data-k="on_tu">Trennungsunterhalt<small>Verzicht</small></label>
 <div class="bd"><div class="grid">
+ <label class="f w">Art<select data-k="tu_m"><option value="h">Regelung / Verzicht – Quote × Laufzeit</option><option value="r">Verzicht nur auf Rückstände – Betrag</option><option value="d">deklaratorisch – Auffangwert</option></select></label>
  <label class="f">Abweichend: Unterhalt mtl.<input type="text" inputmode="decimal" data-k="tu_o" placeholder="leer = Quote × Differenz"></label>
+ <label class="f">Rückstände (€)<input type="text" inputmode="decimal" data-k="tu_r"></label>
  <label class="f">Laufzeit (Jahre)<input type="text" inputmode="decimal" data-k="tu_j"></label>
 </div><p class="calc" id="c_tu"></p></div></section>
 
 <section class="sec" id="s_va"><label class="hd"><input type="checkbox" data-k="on_va">Versorgungsausgleich<small>Hälfte des höheren Anrechts</small></label>
 <div class="bd"><div class="grid">
  <label class="f w">Bewertung nach<select data-k="va_m"><option value="ep">Entgeltpunkten (Ehezeitanteil)</option><option value="ek">Bruttoeinkommen und Ehezeit</option><option value="kw">Kapitalwert direkt</option></select></label>
+ <label class="f w">Wertansatz<select data-k="va_b"><option value="max">½ des höheren Ehezeitanteils (herrschend)</option><option value="diff">Differenz der Ausgleichswerte (bei Verrechnung, § 10 Abs. 2 VersAusglG)</option><option value="auff">Auffangwert (Gleichstand, Bagatelle, keine Daten)</option></select></label>
 </div>
 <div class="grid" id="vaEP">
  <label class="f">Entgeltpunkte Ehezeit – <span class="N1"></span><input type="text" inputmode="decimal" data-k="ep1"></label>
@@ -195,7 +200,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 
 <section class="sec" id="s_so"><label class="hd"><input type="checkbox" data-k="on_so">Sorge- / Umgangsrecht<small>§ 36 Abs. 2, 3</small></label>
 <div class="bd"><div class="grid">
- <label class="f">Anzahl Regelungen<input type="text" inputmode="decimal" data-k="so_n"></label>
+ <label class="f">Anzahl Kinder<input type="text" inputmode="decimal" data-k="so_n"></label>
+ <label class="f">Regelungsarten je Kind (Sorge, Umgang)<input type="text" inputmode="decimal" data-k="so_k"></label>
  <label class="f">Wert je Regelung<input type="text" inputmode="decimal" data-k="so_w"></label>
 </div><p class="calc" id="c_so"></p></div></section>
 
@@ -206,7 +212,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
  <label class="f">Reinvermögen – <span class="N1"></span><input type="text" inputmode="decimal" data-k="ev_v1"></label>
  <label class="f">Reinvermögen – <span class="N2"></span><input type="text" inputmode="decimal" data-k="ev_v2"></label>
  <label class="f">Erbquote des Ehegatten (z. B. 1/2)<input type="text" inputmode="decimal" data-k="ev_q"></label>
- <label class="f">Gegenseitig bewerten als<select data-k="ev_b"><option value="max">Austausch – höherer Wert</option><option value="sum">Summe beider Verzichte</option></select></label>
+ <label class="f">Gegenseitig bewerten als<select data-k="ev_b"><option value="sum">Summe beider Verzichte</option><option value="max">Austausch – höherer Wert (umstritten)</option></select></label>
 </div><button type="button" class="btn" data-copyv="ev">Vermögen aus Güterrecht übernehmen</button><p class="calc" id="c_ev"></p></div></section>
 
 <section class="sec" id="s_lv"><label class="hd"><input type="checkbox" data-k="on_lv">Lebensversicherung<small>§ 36 Abs. 1</small></label>
@@ -218,9 +224,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
  <label class="chk"><input type="checkbox" data-k="vm2">Vollmachtgeber <span class="N2"></span></label>
  <label class="f">Vermögen – <span class="N1"></span><input type="text" inputmode="decimal" data-k="vm_v1"></label>
  <label class="f">Vermögen – <span class="N2"></span><input type="text" inputmode="decimal" data-k="vm_v2"></label>
- <label class="f w">Gebührensatz<select data-k="vm_r"><option value="1">1,0 (einseitige Erklärung, Nr. 21200)</option><option value="2">2,0 (vertraglich)</option></select></label>
+ <label class="f w">Ermessen: Anteil vom Höchstwert (%)<input type="text" inputmode="decimal" data-k="vm_p"></label>
 </div><button type="button" class="btn" data-copyv="vm">Vermögen aus Güterrecht übernehmen</button>
-<p class="note">Je Vollmachtgeber die Hälfte des Vermögens, höchstens 1 Mio. € (§ 98 Abs. 3, 4).</p><p class="calc" id="c_vm"></p></div></section>
+<p class="note">Einseitige Erklärung, Satz 1,0 (Nr. 21200). Je Vollmachtgeber nach billigem Ermessen, höchstens die Hälfte des Vermögens und 1 Mio. €; ohne Angaben 5.000 € (§ 98 Abs. 3–5).</p><p class="calc" id="c_vm"></p></div></section>
 
 <section class="sec" id="s_zs"><label class="hd"><input type="checkbox" data-k="on_zs">Zustimmung zur Scheidung<small>Festwert</small></label>
 <div class="bd"><div class="grid"><label class="f w">Wert<input type="text" inputmode="decimal" data-k="zs_w"></label></div></div></section>
@@ -235,7 +241,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 </div><p class="note">Nur eintragen, soweit nicht schon Gegenleistung der Grundbesitzübertragung.</p><p class="calc" id="c_dl"></p></div></section>
 
 <section class="sec" id="s_kr"><label class="hd"><input type="checkbox" data-k="on_kr">Kostenregelungen<small>Scheidungs-, Notar-, Grundbuchkosten</small></label>
-<div class="bd"><p class="note">Kein eigener Geschäftswert – wird in der Aufstellung nur nachrichtlich geführt.</p></div></section>
+<div class="bd"><div class="grid"><label class="f w">Übernommene Kosten des anderen Ehegatten (€)<input type="text" inputmode="decimal" data-k="kr_w" placeholder="leer = jeder trägt seine Kosten"></label></div><p class="note">„Jeder trägt seine Kosten“ / Aufhebung gegeneinander: kein eigener Wert. Übernimmt einer Kosten des anderen: § 36 Abs. 1.</p></div></section>
 
 <section class="sec" id="s_xx"><label class="hd"><input type="checkbox" data-k="on_xx">Sonstige Gegenstände<small>frei</small></label>
 <div class="bd"><div class="grid c3">
@@ -251,13 +257,13 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
  <label class="f">Grundbuchabrufe (Anzahl, je 8 €)<input type="text" inputmode="decimal" data-k="gba"></label>
  <label class="f">Dokumentenpauschale (€)<input type="text" inputmode="decimal" data-k="dok"></label>
  <label class="chk"><input type="checkbox" data-k="gk">Gerichtskosten Grundbuch schätzen</label>
- <label class="f w">Nennbetrag zu löschender Grundpfandrechte (für Grundbuch)<input type="text" inputmode="decimal" data-k="gk_l"></label>
+ <label class="f w">Nennbeträge zu löschender Grundpfandrechte (mehrere mit ; trennen)<input type="text" inputmode="decimal" data-k="gk_l"></label>
 </div></div></section>
 
 <section class="sec"><label class="hd"><input type="checkbox" data-k="on_par">Rechenparameter<small>Praxiswerte anpassen</small></label>
 <div class="bd"><div class="grid">
  <label class="f">Unterhaltsquote der Einkommensdifferenz (%)<input type="text" inputmode="decimal" data-k="q"></label>
- <label class="f">Mindestwert Zugewinnverzicht<input type="text" inputmode="decimal" data-k="zgmin"></label>
+ <label class="f">Auffangwert § 36 Abs. 3 (€)<input type="text" inputmode="decimal" data-k="zgmin"></label>
  <label class="f">Umrechnung Entgeltpunkt → Beitrag (€)<input type="text" inputmode="decimal" data-k="uf"></label>
  <label class="f">Durchschnittsentgelt (€ jährl.)<input type="text" inputmode="decimal" data-k="de"></label>
  <label class="f">Beitragsbemessungsgrenze (€ jährl.)<input type="text" inputmode="decimal" data-k="bbg"></label>
@@ -304,7 +310,7 @@ aside{position:relative}
 {
 const F=document.getElementById('frm'),$=id=>document.getElementById(id);
 const els=[...F.querySelectorAll('[data-k]')],E={};els.forEach(e=>E[e.dataset.k]=e);
-const DEF={vk_p:'30',nz_j:'4',nu_j:'10',tu_j:'2',so_w:'5.000',zs_w:'5.000',ev_q:'1/2',dl_p:'50',q:'45',zgmin:'5.000',uf:'9.661,584',de:'51.944',bbg:'101.400',ust:'19',dok:'15',gba:'0',so_n:'1'};
+const DEF={so_k:'1',vm_p:'100',nz_j:'4',nu_j:'10',tu_j:'2',so_w:'5.000',zs_w:'5.000',ev_q:'1/2',dl_p:'50',q:'45',zgmin:'5.000',uf:'9.661,584',de:'51.944',bbg:'101.400',ust:'19',dok:'15',gba:'0',so_n:'1'};
 const SAMPLE=Object.assign({},DEF,{ek1:'3.200',ek2:'1.900',on_gr:true,gr_m:'zg',zg_m:'d',zg_b:'',on_gb:true,gb_w:'280.000',gb_a:'0.5',gb_s:'60.000',gb_zg:true,on_nu:true,on_tu:true,on_va:true,va_m:'ep',ep1:'18,4',ep2:'9,7',on_zs:true,on_kr:true,vz:true,gba:'1',gk:true,gk_l:'120.000'});
 const num=s=>{s=String(s||'').replace(/[\s€%]/g,'');if(!s)return 0;if(/\//.test(s)){const[a,b]=s.split('/');return (parseFloat(a)||0)/(parseFloat(b)||1)}if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)||0};
 const eur=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -344,47 +350,49 @@ function calc(){
  if(on('on_gr')){let txt=[];
   if(gm!=='zg'){const w1=vm(v('a1'),v('p1')),w2=vm(v('a2'),v('p2'));it.push({t:'Ehevertrag: Gütertrennung',vs:'§ 100 Abs. 1 GNotKG',w:w1+w2,r:2});txt.push(`Gütertrennung: ${n1} ${eur(w1)} + ${n2} ${eur(w2)}`)}
   if(gm!=='gt'){let a;if(val('zg_m')==='d')a=v('zg_b');else{const z1=Math.max(0,v('ev1')-v('av1')),z2=Math.max(0,v('ev2')-v('av2'));a=Math.abs(z1-z2)/2;txt.push(`Zugewinn ${n1} ${eur(z1)}, ${n2} ${eur(z2)} → Ausgleich ${eur(a)}`)}
-   zgVal=Math.max(a,v('zgmin'));if(!(on('on_gb')&&on('gb_zg')))it.push({t:'Verzicht auf Zugewinnausgleich',vs:'§ 97 Abs. 1, § 36 Abs. 1 GNotKG'+(a<v('zgmin')?' (Mindestwert)':''),w:zgVal,r:2});txt.push(`Zugewinnverzicht: ${eur(zgVal)}${on('on_gb')&&on('gb_zg')?' – geht in den Austausch mit dem Grundbesitz ein':''}`)}
+   zgVal=a>0?a:v('zgmin');if(!(on('on_gb')&&on('gb_zg')))it.push({t:'Verzicht auf Zugewinnausgleich',vs:a>0?'§ 97 Abs. 1 GNotKG – Ausgleichsforderung':'§ 36 Abs. 3 GNotKG – Auffangwert, kein Anspruch beziffert',w:zgVal,r:2});txt.push(`Zugewinnverzicht: ${eur(zgVal)}${on('on_gb')&&on('gb_zg')?' – geht in den Austausch mit dem Grundbesitz ein':''}`)}
   C('c_gr',txt.join(' · '))}
  // Grundbesitz
  let gbL=0;if(on('on_gb')){gbL=v('gb_w')*num(val('gb_a'));const link=on('gb_zg')&&on('on_gr')&&gm!=='gt';const geg=v('gb_s')+v('gb_z')+(link?zgVal:0);const w=Math.max(gbL,geg);
   const rr=val('gb_t')==='r';
   it.push({t:(rr?'Übernahmerecht (Ankaufsrecht) am Grundbesitz':'Grundbesitzübertragung')+(link?' an Erfüllungs statt Zugewinn':''),vs:(rr?'§§ 51 Abs. 1, 46, 97 Abs. 3':'§§ 46, 47, 97 Abs. 3')+' GNotKG – höherer Wert',w,r:2});C('c_gb',`Leistung ${eur(gbL)} ↔ Gegenleistungen ${eur(geg)} → ${eur(w)}`)}
  // Ersatzweiser Verkauf
- if(on('on_vk')){const W0=v('vk_w')||v('gb_w'),m=val('vk_m'),anteil=on('on_gb')?num(val('gb_a')):0;
-  const w=m==='rest'?W0*(1-anteil):m==='ganz'?W0:W0*v('vk_p')/100;
-  it.push({t:'Verpflichtung zum gemeinsamen Verkauf',vs:m==='rest'?'§§ 36 Abs. 1, 46 GNotKG – übriger Anteil':m==='ganz'?'§§ 36 Abs. 1, 46 GNotKG':`§ 36 Abs. 1 GNotKG – Teilwert ${de2(v('vk_p'))} %`,w,r:2});
+ if(on('on_vk')){const W0=v('vk_w')||v('gb_w'),m=val('vk_m');
+  const w=m==='rest'?W0*(1-num(val('vk_k'))):W0;
+  it.push({t:'Verpflichtung zum gemeinsamen Verkauf',vs:m==='rest'?'§§ 51 Abs. 1, 46 GNotKG – alle Anteile abzügl. des kleinsten (OLG München BeckRS 2020, 14165, analog)':'§§ 51 Abs. 1, 46 GNotKG – ganzes Grundstück',w,r:2});
   let t=`Verkaufspflicht ${eur(w)}`;
   if(val('vk_v')==='ges'){const wv=W0/2/2*2;it.push({t:'Verkaufsvollmachten (wechselseitig)',vs:'§ 98 Abs. 1 GNotKG – je ½ des Anteilswerts',w:wv,r:1});t+=` · Vollmachten 2 × ½ × ${eur(W0/2)} = ${eur(wv)}`}
   else if(val('vk_v')==='gl')t+=' · Vollmachten gegenstandsgleich, kein Zusatzwert';
   C('c_vk',t)}
  // Nutzungsregelung
- if(on('on_nz')){const j=Math.min(v('nz_j'),20),a=v('nz_m')*12*j,g=v('nz_g')*j,w=Math.max(a,g);
+ if(on('on_nz')){const j=val('nz_d')==='u'?10:Math.min(v('nz_j'),20),a=v('nz_m')*12*j,g=v('nz_g')*j,w=Math.max(a,g);
   it.push({t:'Nutzungs- und Lastenregelung',vs:'§§ 52 Abs. 2, 97 Abs. 3 GNotKG – höherer Wert',w,r:2});C('c_nz',`Nutzung ${eur(a)} ↔ Lasten ${eur(g)} (${de2(j)} J.) → ${eur(w)}`)}
  // Unterhalt
- if(on('on_nu')){const m=v('nu_o')||q*diff,j=v('nu_j');it.push({t:'Nachehelicher Unterhalt',vs:`§ 52 Abs. 3 GNotKG, ${de2(j)} Jahre`,w:m*12*j,r:2});C('c_nu',`${v('nu_o')?'vereinbart':de2(q*100)+' % von '+eur(diff)} = ${eur(m)} mtl. × 12 × ${de2(j)} J. = ${eur(m*12*j)}`)}
- if(on('on_tu')){const m=v('tu_o')||q*diff,j=v('tu_j');it.push({t:'Trennungsunterhalt',vs:`§ 52 GNotKG, ${de2(j)} Jahre`,w:m*12*j,r:2});C('c_tu',`${eur(m)} mtl. × 12 × ${de2(j)} J. = ${eur(m*12*j)}`)}
+ if(on('on_nu')){const m=v('nu_o')||q*diff,a=v('nu_a'),a4=a?(a<=30?20:a<=50?15:a<=70?10:5):Infinity,j=Math.min(v('nu_j'),a4),x=v('nu_x');let w=m*12*j*(1-x/100),au=false;if(w<=0){w=v('zgmin');au=true}
+  it.push({t:'Nachehelicher Unterhalt',vs:au?'§ 36 Abs. 3 GNotKG – Auffangwert, kein bezifferbarer Anspruch':`§ 52 Abs. 3${a4<v('nu_j')?', 4':''} GNotKG, ${de2(j)} Jahre${x?', Abschlag '+de2(x)+' %':''}`,w,r:2});C('c_nu',au?`kein bezifferbarer Anspruch → Auffangwert ${eur(w)}`:`${v('nu_o')?'vereinbart':de2(q*100)+' % von '+eur(diff)} = ${eur(m)} mtl. × 12 × ${de2(j)} J.${x?' − '+de2(x)+' %':''} = ${eur(w)}`)}
+ if(on('on_tu')){const tm=val('tu_m');let w,vs,t;if(tm==='r'){w=v('tu_r');vs='§ 97 Abs. 1 GNotKG – Rückstände';t=`Rückstände ${eur(w)}`}else if(tm==='d'){w=v('zgmin');vs='§ 36 Abs. 3 GNotKG – Auffangwert';t='deklaratorisch'}else{const m=v('tu_o')||q*diff,j=v('tu_j');w=m*12*j;vs=`§ 52 GNotKG, ${de2(j)} Jahre`;t=`${eur(m)} mtl. × 12 × ${de2(j)} J. = ${eur(w)}`}
+  if(w<=0){w=v('zgmin');vs='§ 36 Abs. 3 GNotKG – Auffangwert';t='kein bezifferbarer Betrag → Auffangwert'}it.push({t:'Trennungsunterhalt',vs,w,r:2});C('c_tu',t)}
  // Versorgungsausgleich
  const vmode=val('va_m');$('vaEP').style.display=vmode==='ep'?'':'none';$('vaEK').style.display=vmode==='ek'?'':'none';$('vaKW').style.display=vmode==='kw'?'':'none';
  if(on('on_va')){let k1,k2,t;const uf=v('uf');
   if(vmode==='ep'){k1=v('ep1')*uf;k2=v('ep2')*uf;t=`${de2(v('ep1'))} / ${de2(v('ep2'))} EP × ${de2(uf)} €`}
   else if(vmode==='ek'){const e1=Math.min(v('br1'),v('bbg'))/v('de')*v('ez')||0,e2=Math.min(v('br2'),v('bbg'))/v('de')*v('ez')||0;k1=e1*uf;k2=e2*uf;t=`geschätzt ${de2(Math.round(e1*1e4)/1e4)} / ${de2(Math.round(e2*1e4)/1e4)} EP`}
   else{k1=v('kw1');k2=v('kw2');t='Kapitalwerte'}
-  k1+=v('x1');k2+=v('x2');const w=Math.max(k1,k2)/2;
-  it.push({t:'Versorgungsausgleich',vs:'§§ 97 Abs. 3, 36 Abs. 1 GNotKG – ½ des höheren Anrechts',w,r:2});C('c_va',`${t}: ${n1} ${eur(k1)}, ${n2} ${eur(k2)} → ½ × ${eur(Math.max(k1,k2))} = ${eur(w)}`)}
+  k1+=v('x1');k2+=v('x2');const b=val('va_b');let w=b==='diff'?Math.abs(k1-k2)/2:b==='auff'?0:Math.max(k1,k2)/2,au=false;if(w<=0){w=v('zgmin');au=true}
+  it.push({t:'Versorgungsausgleich',vs:au?'§ 36 Abs. 3 GNotKG – Auffangwert':b==='diff'?'§§ 97 Abs. 1, 36 Abs. 1 GNotKG – Differenz der Ausgleichswerte':'§§ 97 Abs. 3, 36 Abs. 1 GNotKG – ½ des höheren Anrechts',w,r:2});C('c_va',`${t}: ${n1} ${eur(k1)}, ${n2} ${eur(k2)} → ${au?'Auffangwert':b==='diff'?'½ × Differenz':'½ × höherer Wert'} = ${eur(w)}`)}
  // Kindesunterhalt
  if(on('on_ku')){let s=0,p=[];[1,2,3].forEach(i=>{const b=v('kb'+i),j=v('kj'+i);if(b&&j){s+=b*12*j;p.push(`${eur(b)} × 12 × ${de2(j)}`)}});it.push({t:'Kindesunterhalt',vs:'§ 52 GNotKG',w:s,r:2});C('c_ku',p.join(' + ')+(p.length?' = '+eur(s):''))}
- if(on('on_so')){const w=v('so_n')*v('so_w');it.push({t:'Sorge- / Umgangsrecht',vs:'§ 36 Abs. 2, 3 GNotKG',w,r:2});C('c_so',`${de2(v('so_n'))} × ${eur(v('so_w'))}`)}
+ if(on('on_so')){const w=v('so_n')*v('so_k')*v('so_w');it.push({t:'Sorge- / Umgangsrecht',vs:'§ 36 Abs. 2, 3 GNotKG – je Kind und Regelungsart',w,r:2});C('c_so',`${de2(v('so_n'))} Kind(er) × ${de2(v('so_k'))} × ${eur(v('so_w'))} = ${eur(w)}`)}
  // Erbverzicht
  if(on('on_ev')){const f=num(val('ev_q'))*(val('ev_t')==='p'?.5:1),w1=v('ev_v2')*f,w2=v('ev_v1')*f,g=val('ev_g');
   const w=g==='1'?w1:g==='2'?w2:(val('ev_b')==='sum'?w1+w2:Math.max(w1,w2));
   it.push({t:(val('ev_t')==='p'?'Pflichtteils':'Erb')+'verzicht'+(g==='b'?' (gegenseitig)':''),vs:'§ 102 Abs. 4 GNotKG',w,r:2});C('c_ev',`Verzicht ${n1} am Nachlass ${n2}: ${eur(w1)} · Verzicht ${n2} am Nachlass ${n1}: ${eur(w2)}`)}
  if(on('on_lv'))it.push({t:'Lebensversicherung',vs:'§ 36 Abs. 1 GNotKG',w:v('lv_w'),r:2});
- if(on('on_vm')){const r=num(val('vm_r'));const w1=on('vm1')?Math.min(v('vm_v1')/2,1e6):0,w2=on('vm2')?Math.min(v('vm_v2')/2,1e6):0;it.push({t:'Vorsorgevollmacht / Widerruf',vs:'§ 98 Abs. 3, 4 GNotKG',w:w1+w2,r});C('c_vm',`${eur(w1)} + ${eur(w2)}`)}
+ if(on('on_vm')){const r=1,pp=(v('vm_p')||100)/100,vw=x=>x>0?Math.min(x/2,1e6)*pp:v('zgmin');const w1=on('vm1')?vw(v('vm_v1')):0,w2=on('vm2')?vw(v('vm_v2')):0;it.push({t:'Vorsorgevollmacht / Widerruf',vs:'§ 98 Abs. 3, 4 GNotKG',w:w1+w2,r});C('c_vm',`${eur(w1)} + ${eur(w2)}`)}
  if(on('on_zs'))it.push({t:'Zustimmung zur Scheidung',vs:'§ 36 Abs. 2, 3 GNotKG',w:v('zs_w'),r:2});
  if(on('on_hr'))it.push({t:'Hausratsverteilung',vs:'§ 36 Abs. 1 GNotKG',w:v('hr_w'),r:2});
  if(on('on_dl')){const w=v('dl_v')*v('dl_p')/100;it.push({t:'Darlehen: Übernahme / Freistellung',vs:'§ 36 Abs. 1 GNotKG',w,r:2});C('c_dl',`${eur(v('dl_v'))} × ${de2(v('dl_p'))} % = ${eur(w)}`)}
- if(on('on_kr'))it.push({t:'Kostenregelungen',vs:'kein eigener Wert',w:0,r:2,nb:1});
+ if(on('on_kr'))it.push(v('kr_w')?{t:'Kostenübernahme',vs:'§ 36 Abs. 1 GNotKG',w:v('kr_w'),r:2}:{t:'Kostenregelungen',vs:'kein eigener Wert',w:0,r:2,nb:1});
  if(on('on_xx'))[1,2].forEach(i=>{if(v('xw'+i))it.push({t:val('xt'+i)||'Sonstiges',vs:'§ 36 Abs. 1 GNotKG',w:v('xw'+i),r:num(val('xr'+i))})});
 
  // Gebühren
@@ -402,7 +410,7 @@ function calc(){
  if(pau)fl.push({kv:'32005',t:'Post- und Telekommunikation',f:pau});if(dok)fl.push({kv:'32001',t:'Dokumentenpauschale',f:dok});if(gba)fl.push({kv:'32011',t:`Grundbuchabruf (${de2(v('gba'))}×)`,f:gba});
  const net=tot+aus,ust=r2(net*v('ust')/100),br=net+ust;
  // Grundbuch
- const gl=[];if(on('gk')){if(on('on_gb')&&gbL){if(val('gb_t')==='r')gl.push({kv:'14150',t:'Eigentumsvormerkung (Umschreibung erst bei Ausübung)',r:.5,w:gbL,f:fee(.5,gbL)});else gl.push({kv:'14110',t:'Eigentumsumschreibung',r:1,w:gbL,f:fee(1,gbL)})}if(v('gk_l'))gl.push({kv:'14140',t:'Löschung Grundpfandrechte',r:.5,w:v('gk_l'),f:fee(.5,v('gk_l'))})}
+ const gl=[];if(on('gk')){if(on('on_gb')&&gbL){if(val('gb_t')==='r')gl.push({kv:'14150',t:'Eigentumsvormerkung (Umschreibung erst bei Ausübung)',r:.5,w:gbL,f:fee(.5,gbL)});else gl.push({kv:'14110',t:'Eigentumsumschreibung',r:1,w:gbL,f:fee(1,gbL)})}String(val('gk_l')).split(';').map(num).filter(x=>x>0).forEach((x,i,a)=>gl.push({kv:'14140',t:'Löschung Grundpfandrecht'+(a.length>1?' '+(i+1):''),r:.5,w:x,f:fee(.5,x)}))}
  const gsum=gl.reduce((s,x)=>s+x.f,0);
 
  // Ausgabe
@@ -418,7 +426,7 @@ function calc(){
  if(on('on_gr')&&gm!=='zg'&&LISTS.some(k=>VL[k].length)){L.push('','Vermögensaufstellung (§ 100):');[[1,n1],[2,n2]].forEach(([i,n])=>{L.push('  '+n+':');VL['a'+i].forEach(r=>L.push(`    ${r.t||'Aktivum'}: ${eur(num(r.b))}`));VL['p'+i].forEach(r=>L.push(`    ./. ${r.t||'Verbindlichkeit'}: ${eur(num(r.b))}`))})}
  L.push('','Gebühren und Auslagen:');
  fl.forEach(x=>L.push(`  ${x.kv} ${x.t}${x.r?' '+rs(x.r):''}${x.w?' aus '+eur(x.w):''}: ${eur(x.f)}`));
- L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.3, Stand 04.12.2026');
+ L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.4, Stand 04.12.2026');
  $('tmp').value=L.join('\n');
  save()}
 
@@ -432,6 +440,6 @@ if(st){load(st);$('sample').textContent=''}else load(SAMPLE);
 calc();
 }
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.3 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.4 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
