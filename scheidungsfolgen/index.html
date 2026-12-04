@@ -57,6 +57,16 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .btn:hover{border-color:var(--acc)}
 .btn.p{background:var(--acc);color:#1a0f1f;border-color:var(--acc)}
 .sub{font-size:13px;font-weight:600;color:var(--ink);margin:14px 0 6px}
+.vl{border:1px solid var(--line);border-radius:8px;padding:8px}
+.vh{font-size:13px;color:var(--mut);margin-bottom:6px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px;gap:6px;margin-bottom:6px}
+.row input{min-height:40px;padding:7px 8px}
+.x{font:18px Inter,sans-serif;color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:7px;cursor:pointer;min-height:40px}
+.x:hover{color:var(--acc);border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font:13px Inter,sans-serif;color:var(--mut);background:transparent;border:1px dashed var(--line);border-radius:999px;padding:5px 10px;min-height:34px;cursor:pointer}
+.chip:hover{color:var(--ink);border-color:var(--acc)}
+.vsum{font-size:13px;color:var(--mut);text-align:right}.vsum b{color:var(--ink);white-space:nowrap}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.grid,.grid.c3{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -76,12 +86,21 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
   <option value="gt">Gütertrennung (Nettovermögen, mind. 50 % Aktiva)</option>
   <option value="zg">Verzicht auf Zugewinnausgleich</option>
   <option value="both">Gütertrennung und Zugewinnverzicht</option></select></label>
- <div id="gtBox"><div class="sub">Vermögen bei Beurkundung</div><div class="grid">
-  <label class="f">Aktiva – <span class="N1"></span><input type="text" inputmode="decimal" data-k="a1"></label>
-  <label class="f">Verbindlichkeiten – <span class="N1"></span><input type="text" inputmode="decimal" data-k="p1"></label>
-  <label class="f">Aktiva – <span class="N2"></span><input type="text" inputmode="decimal" data-k="a2"></label>
-  <label class="f">Verbindlichkeiten – <span class="N2"></span><input type="text" inputmode="decimal" data-k="p2"></label>
- </div></div>
+ <div id="gtBox">
+  <input type="hidden" data-k="a1"><input type="hidden" data-k="p1"><input type="hidden" data-k="a2"><input type="hidden" data-k="p2">
+  <input type="hidden" data-k="L_a1"><input type="hidden" data-k="L_p1"><input type="hidden" data-k="L_a2"><input type="hidden" data-k="L_p2">
+  <div class="sub">Vermögen bei Beurkundung – <span class="N1"></span></div>
+  <div class="grid">
+   <div class="vl" data-l="a1"><div class="vh">Aktiva</div><div class="rows"></div><div class="chips" data-for="a1"></div><div class="vsum">Summe <b></b></div></div>
+   <div class="vl" data-l="p1"><div class="vh">Verbindlichkeiten</div><div class="rows"></div><div class="chips" data-for="p1"></div><div class="vsum">Summe <b></b></div></div>
+  </div>
+  <div class="sub">Vermögen bei Beurkundung – <span class="N2"></span></div>
+  <div class="grid">
+   <div class="vl" data-l="a2"><div class="vh">Aktiva</div><div class="rows"></div><div class="chips" data-for="a2"></div><div class="vsum">Summe <b></b></div></div>
+   <div class="vl" data-l="p2"><div class="vh">Verbindlichkeiten</div><div class="rows"></div><div class="chips" data-for="p2"></div><div class="vsum">Summe <b></b></div></div>
+  </div>
+  <p class="note">Gemeinsame Gegenstände (z. B. Haus zu ½) bei jedem Ehegatten mit seinem Anteil eintragen.</p>
+ </div>
  <div id="zgBox"><div class="sub">Zugewinnausgleich</div><div class="grid">
   <label class="f w">Ermittlung<select data-k="zg_m"><option value="d">Ausgleichsbetrag direkt</option><option value="b">aus Anfangs- und Endvermögen</option></select></label>
   <label class="f w" id="zgD">Ausgleichsanspruch<input type="text" inputmode="decimal" data-k="zg_b"></label>
@@ -296,10 +315,20 @@ function tabB(w){if(w<=0)return 15;const st=[[2e3,500,4],[1e4,1e3,6],[25e3,3e3,8
 const r2=x=>Math.round(x*100)/100;
 const fee=(r,w,min=15)=>Math.max(r2(r*tabB(w)),min);
 
-function load(o){els.forEach(e=>{const k=e.dataset.k;if(e.type==='checkbox')e.checked=!!o[k];else if(e.tagName==='SELECT'){if(o[k]!=null)e.value=o[k];else e.selectedIndex=0}else e.value=o[k]??''})}
+function load(o){els.forEach(e=>{const k=e.dataset.k;if(e.type==='checkbox')e.checked=!!o[k];else if(e.tagName==='SELECT'){if(o[k]!=null)e.value=o[k];else e.selectedIndex=0}else e.value=o[k]??''});renderLists()}
 function save(){const o={};els.forEach(e=>o[e.dataset.k]=e.type==='checkbox'?e.checked:e.value);try{localStorage.setItem('sfv-kosten-v1',JSON.stringify(o))}catch(x){}}
 
+const LISTS=['a1','p1','a2','p2'],PRE={a:['Grundstück','Haus ½','Auto','Boot','Bankguthaben','Wertpapiere','Lebensversicherung','Betrieb / Beteiligung','Sonstiges'],p:['Darlehen','Kredit','Sonstiges']};
+const rowH=r=>`<div class="row"><input type="text" class="l" placeholder="Bezeichnung" value="${esc(r.t||'')}" aria-label="Bezeichnung"><input type="text" inputmode="decimal" placeholder="Betrag" value="${esc(r.b||'')}" aria-label="Betrag"><button type="button" class="x" aria-label="Position entfernen">×</button></div>`;
+const box=k=>document.querySelector(`.vl[data-l="${k}"]`);
+function renderLists(){LISTS.forEach(k=>{let a=[];try{a=JSON.parse(E['L_'+k].value||'[]')}catch(x){}if(!a.length&&E[k].value)a=[{t:'',b:E[k].value}];if(!a.length)a=[{t:'',b:''}];box(k).querySelector('.rows').innerHTML=a.map(rowH).join('');
+ box(k).querySelector('.chips').innerHTML=PRE[k[0]].map(p=>`<button type="button" class="chip" data-add="${k}">+ ${esc(p)}</button>`).join('')})}
+function syncLists(){const out={};LISTS.forEach(k=>{const rows=[...box(k).querySelectorAll('.row')].map(r=>{const i=r.querySelectorAll('input');return{t:i[0].value,b:i[1].value}});E['L_'+k].value=JSON.stringify(rows);const s=rows.reduce((a,r)=>a+num(r.b),0);E[k].value=s?String(Math.round(s*100)/100).replace('.',','):'';box(k).querySelector('.vsum b').textContent=eur(s);out[k]=rows.filter(r=>num(r.b))});return out}
+F.addEventListener('click',e=>{const t=e.target;if(t.dataset.add){const k=t.dataset.add,lab=t.textContent.replace(/^\+\s*/,''),rows=box(k).querySelector('.rows');const empty=[...rows.querySelectorAll('.row')].find(r=>!r.querySelectorAll('input')[0].value&&!r.querySelectorAll('input')[1].value);
+  if(empty){empty.querySelectorAll('input')[0].value=lab;empty.querySelectorAll('input')[1].focus()}else{rows.insertAdjacentHTML('beforeend',rowH({t:lab,b:''}));rows.lastElementChild.querySelectorAll('input')[1].focus()}calc()}
+ else if(t.classList.contains('x')){const rows=t.closest('.rows');t.closest('.row').remove();if(!rows.children.length)rows.insertAdjacentHTML('beforeend',rowH({}));calc()}});
 function calc(){
+ const VL=syncLists();
  const n1=on('on_bt')&&val('n1')||'Ehegatte 1',n2=on('on_bt')&&val('n2')||'Ehegatte 2';
  $('ekBox').style.display=on('on_nu')||on('on_tu')?'':'none';
  document.querySelectorAll('.N1').forEach(s=>s.textContent=n1);document.querySelectorAll('.N2').forEach(s=>s.textContent=n2);
@@ -385,9 +414,11 @@ function calc(){
  $('tG').innerHTML=gl.length?'<tr><th>KV-Nr.</th><th>Grundbuchamt (Schätzung, ohne USt)</th><th class="n">Satz</th><th class="n">Betrag</th></tr>'+gl.map(x=>`<tr><td>${x.kv}</td><td>${x.t}<span class="vs">aus ${eur(x.w)}</span></td><td class="n">${rs(x.r)}</td><td class="n">${eur(x.f)}</td></tr>`).join('')+`<tr class="t"><td></td><td>Grundbuchkosten</td><td></td><td class="n">${eur(gsum)}</td></tr>`:'';
  // Text
  const L=['Kostenaufstellung Scheidungsfolgenvereinbarung'+(on('on_bt')&&(val('n1')||val('n2'))?' '+n1+' / '+n2:''),'','Geschäftswerte:'];
- it.forEach(x=>L.push(`  ${x.t} (${x.vs}): ${x.nb?'—':eur(x.w)}`));L.push(`  Summe: ${eur(W)}`,'','Gebühren und Auslagen:');
+ it.forEach(x=>L.push(`  ${x.t} (${x.vs}): ${x.nb?'—':eur(x.w)}`));L.push(`  Summe: ${eur(W)}`);
+ if(on('on_gr')&&gm!=='zg'&&LISTS.some(k=>VL[k].length)){L.push('','Vermögensaufstellung (§ 100):');[[1,n1],[2,n2]].forEach(([i,n])=>{L.push('  '+n+':');VL['a'+i].forEach(r=>L.push(`    ${r.t||'Aktivum'}: ${eur(num(r.b))}`));VL['p'+i].forEach(r=>L.push(`    ./. ${r.t||'Verbindlichkeit'}: ${eur(num(r.b))}`))})}
+ L.push('','Gebühren und Auslagen:');
  fl.forEach(x=>L.push(`  ${x.kv} ${x.t}${x.r?' '+rs(x.r):''}${x.w?' aus '+eur(x.w):''}: ${eur(x.f)}`));
- L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.2, Stand 04.12.2026');
+ L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.3, Stand 04.12.2026');
  $('tmp').value=L.join('\n');
  save()}
 
@@ -401,6 +432,6 @@ if(st){load(st);$('sample').textContent=''}else load(SAMPLE);
 calc();
 }
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.2 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.3 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
