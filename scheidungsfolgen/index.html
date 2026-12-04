@@ -95,14 +95,36 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
  <p class="calc" id="c_gr"></p>
 </div></section>
 
-<section class="sec" id="s_gb"><label class="hd"><input type="checkbox" data-k="on_gb">Grundbesitzübertragung<small>§§ 46, 47, 97 Abs. 3</small></label>
+<section class="sec" id="s_gb"><label class="hd"><input type="checkbox" data-k="on_gb">Grundbesitz: Übertragung / Übernahmerecht<small>§§ 46, 51, 97 Abs. 3</small></label>
 <div class="bd"><div class="grid">
+ <label class="f w">Art<select data-k="gb_t"><option value="u">Übertragung sofort</option><option value="r">Übernahmerecht / Ankaufsrecht (Übertragung erst auf Verlangen)</option></select></label>
  <label class="f">Verkehrswert Grundbesitz (ganz)<input type="text" inputmode="decimal" data-k="gb_w"></label>
- <label class="f">Übertragener Anteil<select data-k="gb_a"><option value="0.5">½ Miteigentumsanteil</option><option value="1">ganzes Grundstück</option></select></label>
- <label class="f">Schuldübernahme / Freistellung (Gegenleistung)<input type="text" inputmode="decimal" data-k="gb_s"></label>
- <label class="f">Ausgleichszahlung (Gegenleistung)<input type="text" inputmode="decimal" data-k="gb_z"></label>
+ <label class="f">Betroffener Anteil<select data-k="gb_a"><option value="0.5">½ Miteigentumsanteil</option><option value="1">ganzes Grundstück</option></select></label>
+ <label class="f">Schuldübernahme / Haftentlassung (Gegenleistung)<input type="text" inputmode="decimal" data-k="gb_s"></label>
+ <label class="f">Ausgleichszahlung / Abfindung (Gegenleistung)<input type="text" inputmode="decimal" data-k="gb_z"></label>
  <label class="chk f w"><input type="checkbox" data-k="gb_zg">Übertragung erfolgt (auch) zur Abgeltung des Zugewinnausgleichs – dann nur der höhere Wert</label>
-</div><p class="calc" id="c_gb"></p></div></section>
+</div><p class="note">Vormerkung, Finanzierungsvollmacht und Abtretung der Eigentümerrechte dienen der Durchführung und haben keinen eigenen Wert (§ 109 Abs. 1).</p><p class="calc" id="c_gb"></p></div></section>
+
+<section class="sec" id="s_vk"><label class="hd"><input type="checkbox" data-k="on_vk">Ersatzweise gemeinsamer Verkauf<small>Verpflichtung, Vollmachten</small></label>
+<div class="bd"><div class="grid">
+ <label class="f">Verkehrswert (leer = aus Grundbesitz)<input type="text" inputmode="decimal" data-k="vk_w"></label>
+ <label class="f">Bewertung der Verkaufspflicht<select data-k="vk_m">
+  <option value="rest">nur noch nicht erfasster Anteil (übriger Anteil steckt im Übernahmerecht)</option>
+  <option value="ganz">ganzes Grundstück</option>
+  <option value="teil">Teilwert in %</option></select></label>
+ <label class="f">Teilwert in %<input type="text" inputmode="decimal" data-k="vk_p"></label>
+ <label class="f">Wechselseitige Verkaufsvollmachten<select data-k="vk_v">
+  <option value="gl">gegenstandsgleich – Durchführung (§ 109 Abs. 1)</option>
+  <option value="ges">gesondert: je ½ des Anteilswerts (§ 98 Abs. 1), Satz 1,0</option>
+  <option value="0">keine Vollmachten</option></select></label>
+</div><p class="calc" id="c_vk"></p></div></section>
+
+<section class="sec" id="s_nz"><label class="hd"><input type="checkbox" data-k="on_nz">Nutzungs- und Lastenregelung<small>§§ 52, 97 Abs. 3</small></label>
+<div class="bd"><div class="grid c3">
+ <label class="f">Mietwert des überlassenen Anteils mtl.<input type="text" inputmode="decimal" data-k="nz_m"></label>
+ <label class="f">Übernommene Lasten/Raten für diesen Anteil jährl.<input type="text" inputmode="decimal" data-k="nz_g"></label>
+ <label class="f">Dauer (Jahre, höchstens 20)<input type="text" inputmode="decimal" data-k="nz_j"></label>
+</div><p class="note">Alleinnutzung gegen Übernahme von Lasten und Darlehensraten: Austausch, der höhere Wert zählt.</p><p class="calc" id="c_nz"></p></div></section>
 
 <section class="sec on fix" id="ekBox"><div class="hd">Einkommen für den Unterhalt<small>bereinigt netto, monatlich</small></div>
 <div class="bd"><div class="grid">
@@ -263,7 +285,7 @@ aside{position:relative}
 {
 const F=document.getElementById('frm'),$=id=>document.getElementById(id);
 const els=[...F.querySelectorAll('[data-k]')],E={};els.forEach(e=>E[e.dataset.k]=e);
-const DEF={nu_j:'10',tu_j:'2',so_w:'5.000',zs_w:'5.000',ev_q:'1/2',dl_p:'50',q:'45',zgmin:'5.000',uf:'9.661,584',de:'51.944',bbg:'101.400',ust:'19',dok:'15',gba:'0',so_n:'1'};
+const DEF={vk_p:'30',nz_j:'4',nu_j:'10',tu_j:'2',so_w:'5.000',zs_w:'5.000',ev_q:'1/2',dl_p:'50',q:'45',zgmin:'5.000',uf:'9.661,584',de:'51.944',bbg:'101.400',ust:'19',dok:'15',gba:'0',so_n:'1'};
 const SAMPLE=Object.assign({},DEF,{ek1:'3.200',ek2:'1.900',on_gr:true,gr_m:'zg',zg_m:'d',zg_b:'',on_gb:true,gb_w:'280.000',gb_a:'0.5',gb_s:'60.000',gb_zg:true,on_nu:true,on_tu:true,on_va:true,va_m:'ep',ep1:'18,4',ep2:'9,7',on_zs:true,on_kr:true,vz:true,gba:'1',gk:true,gk_l:'120.000'});
 const num=s=>{s=String(s||'').replace(/[\s€%]/g,'');if(!s)return 0;if(/\//.test(s)){const[a,b]=s.split('/');return (parseFloat(a)||0)/(parseFloat(b)||1)}if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)||0};
 const eur=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -297,7 +319,19 @@ function calc(){
   C('c_gr',txt.join(' · '))}
  // Grundbesitz
  let gbL=0;if(on('on_gb')){gbL=v('gb_w')*num(val('gb_a'));const link=on('gb_zg')&&on('on_gr')&&gm!=='gt';const geg=v('gb_s')+v('gb_z')+(link?zgVal:0);const w=Math.max(gbL,geg);
-  it.push({t:'Grundbesitzübertragung'+(link?' an Erfüllungs statt Zugewinn':''),vs:'§§ 46, 47, 97 Abs. 3 GNotKG – höherer Wert',w,r:2});C('c_gb',`Leistung ${eur(gbL)} ↔ Gegenleistungen ${eur(geg)} → ${eur(w)}`)}
+  const rr=val('gb_t')==='r';
+  it.push({t:(rr?'Übernahmerecht (Ankaufsrecht) am Grundbesitz':'Grundbesitzübertragung')+(link?' an Erfüllungs statt Zugewinn':''),vs:(rr?'§§ 51 Abs. 1, 46, 97 Abs. 3':'§§ 46, 47, 97 Abs. 3')+' GNotKG – höherer Wert',w,r:2});C('c_gb',`Leistung ${eur(gbL)} ↔ Gegenleistungen ${eur(geg)} → ${eur(w)}`)}
+ // Ersatzweiser Verkauf
+ if(on('on_vk')){const W0=v('vk_w')||v('gb_w'),m=val('vk_m'),anteil=on('on_gb')?num(val('gb_a')):0;
+  const w=m==='rest'?W0*(1-anteil):m==='ganz'?W0:W0*v('vk_p')/100;
+  it.push({t:'Verpflichtung zum gemeinsamen Verkauf',vs:m==='rest'?'§§ 36 Abs. 1, 46 GNotKG – übriger Anteil':m==='ganz'?'§§ 36 Abs. 1, 46 GNotKG':`§ 36 Abs. 1 GNotKG – Teilwert ${de2(v('vk_p'))} %`,w,r:2});
+  let t=`Verkaufspflicht ${eur(w)}`;
+  if(val('vk_v')==='ges'){const wv=W0/2/2*2;it.push({t:'Verkaufsvollmachten (wechselseitig)',vs:'§ 98 Abs. 1 GNotKG – je ½ des Anteilswerts',w:wv,r:1});t+=` · Vollmachten 2 × ½ × ${eur(W0/2)} = ${eur(wv)}`}
+  else if(val('vk_v')==='gl')t+=' · Vollmachten gegenstandsgleich, kein Zusatzwert';
+  C('c_vk',t)}
+ // Nutzungsregelung
+ if(on('on_nz')){const j=Math.min(v('nz_j'),20),a=v('nz_m')*12*j,g=v('nz_g')*j,w=Math.max(a,g);
+  it.push({t:'Nutzungs- und Lastenregelung',vs:'§§ 52 Abs. 2, 97 Abs. 3 GNotKG – höherer Wert',w,r:2});C('c_nz',`Nutzung ${eur(a)} ↔ Lasten ${eur(g)} (${de2(j)} J.) → ${eur(w)}`)}
  // Unterhalt
  if(on('on_nu')){const m=v('nu_o')||q*diff,j=v('nu_j');it.push({t:'Nachehelicher Unterhalt',vs:`§ 52 Abs. 3 GNotKG, ${de2(j)} Jahre`,w:m*12*j,r:2});C('c_nu',`${v('nu_o')?'vereinbart':de2(q*100)+' % von '+eur(diff)} = ${eur(m)} mtl. × 12 × ${de2(j)} J. = ${eur(m*12*j)}`)}
  if(on('on_tu')){const m=v('tu_o')||q*diff,j=v('tu_j');it.push({t:'Trennungsunterhalt',vs:`§ 52 GNotKG, ${de2(j)} Jahre`,w:m*12*j,r:2});C('c_tu',`${eur(m)} mtl. × 12 × ${de2(j)} J. = ${eur(m*12*j)}`)}
@@ -339,7 +373,7 @@ function calc(){
  if(pau)fl.push({kv:'32005',t:'Post- und Telekommunikation',f:pau});if(dok)fl.push({kv:'32001',t:'Dokumentenpauschale',f:dok});if(gba)fl.push({kv:'32011',t:`Grundbuchabruf (${de2(v('gba'))}×)`,f:gba});
  const net=tot+aus,ust=r2(net*v('ust')/100),br=net+ust;
  // Grundbuch
- const gl=[];if(on('gk')){if(on('on_gb')&&gbL)gl.push({kv:'14110',t:'Eigentumsumschreibung',r:1,w:gbL,f:fee(1,gbL)});if(v('gk_l'))gl.push({kv:'14140',t:'Löschung Grundpfandrechte',r:.5,w:v('gk_l'),f:fee(.5,v('gk_l'))})}
+ const gl=[];if(on('gk')){if(on('on_gb')&&gbL){if(val('gb_t')==='r')gl.push({kv:'14150',t:'Eigentumsvormerkung (Umschreibung erst bei Ausübung)',r:.5,w:gbL,f:fee(.5,gbL)});else gl.push({kv:'14110',t:'Eigentumsumschreibung',r:1,w:gbL,f:fee(1,gbL)})}if(v('gk_l'))gl.push({kv:'14140',t:'Löschung Grundpfandrechte',r:.5,w:v('gk_l'),f:fee(.5,v('gk_l'))})}
  const gsum=gl.reduce((s,x)=>s+x.f,0);
 
  // Ausgabe
@@ -353,7 +387,7 @@ function calc(){
  const L=['Kostenaufstellung Scheidungsfolgenvereinbarung'+(on('on_bt')&&(val('n1')||val('n2'))?' '+n1+' / '+n2:''),'','Geschäftswerte:'];
  it.forEach(x=>L.push(`  ${x.t} (${x.vs}): ${x.nb?'—':eur(x.w)}`));L.push(`  Summe: ${eur(W)}`,'','Gebühren und Auslagen:');
  fl.forEach(x=>L.push(`  ${x.kv} ${x.t}${x.r?' '+rs(x.r):''}${x.w?' aus '+eur(x.w):''}: ${eur(x.f)}`));
- L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.1, Stand 04.12.2026');
+ L.push(`  netto ${eur(net)}, USt ${eur(ust)}, brutto ${eur(br)}`);if(gl.length)L.push('',`Grundbuchkosten (Schätzung): ${eur(gsum)}`);L.push('','Berechnet mit Notarkosten Scheidungsfolgen, Version 1.2, Stand 04.12.2026');
  $('tmp').value=L.join('\n');
  save()}
 
@@ -367,6 +401,6 @@ if(st){load(st);$('sample').textContent=''}else load(SAMPLE);
 calc();
 }
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.1 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.2 · Stand 04.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
