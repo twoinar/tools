@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Software aus dem Notariat – ansehen und ausprobieren</title>
+<style>
+  :root { --text:#1d1d1f; --muted:#5f6368; --bg:#ffffff; --card:#f5f5f7; --link:#0b57d0; --rand:#d0d7de; --knopf:#0b57d0; --knopftext:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --text:#e8eaed; --muted:#9aa0a6; --bg:#1f1f1f; --card:#2a2a2a; --link:#8ab4f8; --rand:#3d444d; --knopf:#8ab4f8; --knopftext:#1f1f1f; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui, sans-serif; color:var(--text); background:var(--bg); }
+  main { max-width:860px; margin:40px auto; padding:0 16px; }
+  a { color:var(--link); }
+  h1 { margin-bottom:4px; }
+  .unter { color:var(--muted); margin-top:0; }
+  nav.inhalt { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 8px; }
+  nav.inhalt a { text-decoration:none; padding:6px 12px; border:1px solid var(--rand); border-radius:999px; font-size:15px; }
+  section.teil { padding:22px; margin:20px 0; border-radius:12px; background:var(--card); }
+  section.teil h2 { margin:0 0 6px; font-size:22px; }
+  .kurz { color:var(--muted); margin:0 0 12px; }
+  ul, ol { margin:8px 0; padding-left:22px; } li { margin:3px 0; }
+  .zweispaltig { display:grid; grid-template-columns:200px 1fr; gap:20px; align-items:start; }
+  @media (max-width:640px) { .zweispaltig { grid-template-columns:1fr; } .qr { justify-self:center; } }
+  .qr { text-align:center; font-size:13px; color:var(--muted); }
+  .qr img { width:180px; height:180px; background:#fff; padding:8px; border-radius:8px; image-rendering:pixelated; display:block; margin:0 auto 6px; }
+  video { width:100%; border-radius:10px; background:#000; margin:8px 0 4px; }
+  .knopf { display:inline-block; background:var(--knopf); color:var(--knopftext); text-decoration:none; padding:9px 16px; border-radius:8px; font-weight:600; margin:6px 8px 6px 0; }
+  .zugang { border-left:4px solid var(--knopf); padding:8px 12px; margin:12px 0; background:var(--bg); border-radius:0 8px 8px 0; }
+  .hinweis { font-size:14px; color:var(--muted); }
+  code { font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Software aus dem Notariat</h1>
+  <p class="unter">Drei selbst entwickelte Programme zum Ansehen und Ausprobieren: eine Buchhaltung für Freiberufler mit Einnahmenüberschussrechnung und zwei Android-Apps für den Büroalltag. Alle Beispiele auf dieser Seite arbeiten mit erfundenen Daten.</p>
+
+  <nav class="inhalt">
+    <a href="#buchhaltung">Buchhaltung</a>
+    <a href="#sprachnachricht">App Sprachnachricht</a>
+    <a href="#handyscan">App Handy-Scan</a>
+  </nav>
+
+  <section class="teil" id="buchhaltung">
+    <h2>Buchhaltung</h2>
+    <p class="kurz">Buchhaltung im Browser für Notariate und andere Freiberufler: Einnahmenüberschussrechnung, Ist-Versteuerung, Umsatzsteuer-Voranmeldung, BWA.</p>
+
+    <video controls preload="metadata" playsinline src="https://demo.notariat-woinar.de/static/journal/demo/erklaervideo.mp4">
+      <a href="https://demo.notariat-woinar.de/static/journal/demo/erklaervideo.mp4">Erklärvideo ansehen</a>
+    </video>
+    <p class="hinweis">Erklärvideo (etwa 4 Minuten, mit Ton)</p>
+
+    <ul>
+      <li><strong>Journal nach SKR03</strong> mit DATEV-Steuerschlüsseln, Belegnummer und Beleg zu jeder Buchung.</li>
+      <li><strong>GoBD:</strong> Festschreibung, fortlaufende Nummern und eine prüfbare Hash-Kette über alle festgeschriebenen Buchungen. Korrekturen nur per Storno, unveränderliches Änderungsprotokoll, Belegarchiv mit Prüfsummen.</li>
+      <li><strong>Bank:</strong> Kontoauszüge im Format CAMT.053 einlesen, Regeln für wiederkehrende Umsätze. Zahlungseingänge werden über die Rechnungsnummer oder den Betrag automatisch der passenden Rechnung zugeordnet und nach Steuersätzen aufgeteilt.</li>
+      <li><strong>Umsatzsteuer-Voranmeldung</strong> nach Ist-Versteuerung, monatlich oder quartalsweise, mit Sondervorauszahlung; Übermittlung über ELSTER (ERiC).</li>
+      <li><strong>Auswertungen:</strong> BWA mit Vorjahresvergleich und Monatsverlauf, Einnahmenüberschussrechnung nach den Positionen der Anlage EÜR, Anlageverzeichnis, jeweils mit CSV-Export.</li>
+      <li><strong>Für die Steuerberatung:</strong> DATEV-Export (Buchungsstapel und Kontenbeschriftungen im Format EXTF) und Import von DATEV-Buchungsstapeln aus anderen Programmen.</li>
+    </ul>
+
+    <div class="zugang">
+      <strong>Selbst ausprobieren:</strong> Die Vorführfassung enthält rund 500 erfundene Buchungen der letzten sechs Monate. Sie können dort frei buchen, abgleichen und auswerten.<br>
+      Benutzername: <code>kollege</code> · Das Passwort erhalten Sie von Notar Woinar.
+    </div>
+    <a class="knopf" href="https://demo.notariat-woinar.de/" target="_blank" rel="noopener">Vorführfassung öffnen</a>
+    <p class="hinweis">In der Vorführfassung gesperrt sind der Bankabruf, die ELSTER-Übermittlung, die Postfächer und die Benutzerverwaltung. Sie ist von echten Buchhaltungsdaten vollständig getrennt.</p>
+  </section>
+
+  <section class="teil" id="sprachnachricht">
+    <h2>App Sprachnachricht</h2>
+    <p class="kurz">Kurze Nachrichten an Mitarbeiter einsprechen und als E-Mail verschicken: Empfänger antippen, sprechen, „Senden“.</p>
+    <div class="zweispaltig">
+      <div class="qr"><img data-qr="../apps/sprachnachricht/Sprachnachricht.apk" alt="QR-Code zum Herunterladen der App Sprachnachricht">Mit dem Handy scannen</div>
+      <div>
+        <ul>
+          <li>Spracherkennung mit Whisper direkt auf dem Handy, ohne Cloud (Sprachmodell einmalig im WLAN laden), oder über die Spracherkennung des Handys.</li>
+          <li>Fachwörter und eine eigene Korrekturliste für wiederkehrende Begriffe.</li>
+          <li>Versand über die Mail-App (z. B. Outlook), Microsoft 365 oder jeden Mailserver.</li>
+        </ul>
+        <ol>
+          <li>Auf dem Android-Handy „App herunterladen“ tippen und die Datei <code>Sprachnachricht.apk</code> öffnen. Android fragt einmal, ob Apps aus dieser Quelle installiert werden dürfen.</li>
+          <li>Über das Zahnrad eigenen Namen, eigene Adresse und die Empfänger eintragen.</li>
+          <li>Empfänger antippen, aufs Mikrofon tippen, sprechen, „Senden“.</li>
+        </ol>
+        <a class="knopf" href="../apps/sprachnachricht/Sprachnachricht.apk">App herunterladen</a>
+        <a href="../apps/Anleitung%20Sprachnachricht.pdf">Anleitung (PDF)</a>
+        <p class="hinweis">Nur für Android. Die App sendet nichts an das Notariat; Ihre Einstellungen bleiben auf Ihrem Handy.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="teil" id="handyscan">
+    <h2>App Handy-Scan</h2>
+    <p class="kurz">Vorgelegte Unterlagen (Ausweis, Urkunden, Belege …) beim Gespräch mit dem Handy scannen. Das Blatt wird erkannt, gerade gezogen und als PDF direkt im richtigen Ordner auf dem Büro-PC abgelegt.</p>
+    <ul>
+      <li>Live-Sucher mit automatischer Blatterkennung und Auslösung, Ecken lassen sich von Hand nachziehen, Schatten werden entfernt.</li>
+      <li>Mehrseitige PDFs; Dateiname aus Aktenzeichen und Dokumentart (Knöpfe für häufige Arten, frei einstellbar).</li>
+      <li>Ablage wahlweise direkt in einem Ordner oder im Ordner des jeweiligen Vorgangs bzw. Mandanten.</li>
+      <li><strong>Datenschutz:</strong> Läuft nur im eigenen Büro-WLAN. Ein kleines Programm auf dem Büro-PC nimmt die Scans an, nichts geht über das Internet; Zugriff auf Wunsch nur mit PIN.</li>
+    </ul>
+    <p>Weil die App mit dem eigenen Büro-PC zusammenarbeitet, gibt es keine Vorführfassung im Internet. Sie lässt sich aber in wenigen Minuten im eigenen Büro einrichten:</p>
+    <ol>
+      <li>Am Büro-PC (Windows) die ZIP-Datei herunterladen, entpacken und <code>Einrichten.cmd</code> doppelklicken.</li>
+      <li>Ablageordner und PIN festlegen.</li>
+      <li>Den angezeigten QR-Code mit dem Android-Handy scannen und in Chrome „Zum Startbildschirm hinzufügen“.</li>
+    </ol>
+    <a class="knopf" href="../apps/Anleitung%20Handy-Scan.pdf">Anleitung (PDF)</a>
+    <a href="../apps/handyscan/Handy-Scan.zip">Programm für den Büro-PC herunterladen (ZIP)</a>
+    <p class="hinweis">Für Windows-PC und Android-Handy mit Chrome im selben WLAN.</p>
+  </section>
+</main>
+<script src="../apps/qrcode.js"></script>
+<script>
+  for (const img of document.querySelectorAll('img[data-qr]')) {
+    const url = new URL(img.dataset.qr, location.href).href;
+    const q = qrcode(0, 'M');
+    q.addData(url);
+    q.make();
+    img.src = q.createDataURL(6, 0);
+    img.title = url;
+  }
+</script>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.0 · Stand 07.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+</body>
+</html>
