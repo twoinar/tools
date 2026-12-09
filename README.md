@@ -24,6 +24,15 @@ Jedes Tool liegt in einem eigenen Unterordner und läuft vollständig im Browser
   sich die Quelle geändert und das Skript muss angepasst werden; die Kollegen-Bögen bleiben dann unverändert.
   Auf dem Server sind alle Tools unter `/tools/` und der Kostenrechner ohne Login erreichbar; Login nur für
   Tools intern, das Claude-Fenster, `/api/` und Thomas' eigene Bögen unter `/boegen/` (`server/Caddyfile`).
+- `abschrift/` – Abschrift vorbereiten (Version 4.0, von Thomas gebaut): elektronisch unterschriebene Urkunde
+  (UB oder Beurkundung, PDF) laden; Unterschriftsbilder der Beteiligten (Annotationen Stamp/Ink, ProDesk-Smart-
+  Metadaten) werden gelöscht und durch „gez. Vorname Nachname“ ersetzt, Wohnanschriften auf den Ort gekürzt (Straße
+  echt per Redaction entfernt), das Siegelbild bleibt. Beglaubigungsvermerk entsteht in XNP. Eine HTML-Datei
+  (ca. 7 MB) mit eingebautem MuPDF.js 1.28 (WASM) und pdf-lib 1.17.1, nichts wird hochgeladen. Quellcode in
+  `abschrift/quelle/` (`app4.html`, `core.js`, README); `python3 abschrift/quelle/bundle.py <ordner-mit-node_modules>`
+  baut `abschrift/index.html` neu. MuPDF steht unter AGPL: der Hinweis samt Quellcode-Link (`abschrift/quelle/index.html`)
+  muss bleiben. Version und Stand stehen im Footer von `app4.html` (nicht über `stand.py`). Wird über
+  `werkzeuge/intern-tools.json` auch nach Tools intern übernommen.
 - `lageplan/` – Lageplan schraffieren: Lageplan-PDF laden, Flächen durch Anklicken der Eckpunkte schraffieren
   (mehrere Flächen dürfen sich überlagern, z. B. Wegerecht über der Teilfläche), Linien für Leitungen und Wege
   zeichnen (Linienart, Stärke, Farbe), Beschriftung aus Vorlagen (Weg, Straße, Leitung, Strom-, Wasser-, Abwasser-,

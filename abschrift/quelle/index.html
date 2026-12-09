@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abschrift vorbereiten – Quellcode und Lizenz</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1d1d1f}main{max-width:680px;margin:40px auto;padding:0 16px}code{background:#f1f3f4;padding:1px 4px;border-radius:4px}</style>
+</head>
+<body>
+<main>
+  <h1>Abschrift vorbereiten – Quellcode und Lizenz</h1>
+  <p>Das Werkzeug ist eine einzige HTML-Datei, die vollständig im Browser läuft. Die PDF wird nicht hochgeladen.</p>
+  <h2>Eingebaute Bibliotheken</h2>
+  <ul>
+    <li><b>MuPDF.js</b> 1.28 (Artifex Software), Lizenz <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPL 3.0 oder später</a>.
+      Quellcode: <a href="https://github.com/ArtifexSoftware/mupdf.js">github.com/ArtifexSoftware/mupdf.js</a>, npm-Paket <code>mupdf</code>. Unverändert eingebunden.</li>
+    <li><b>pdf-lib</b> 1.17.1, MIT-Lizenz, <a href="https://github.com/Hopding/pdf-lib">github.com/Hopding/pdf-lib</a>.</li>
+  </ul>
+  <h2>Quellcode des Werkzeugs</h2>
+  <p>Wegen MuPDF steht auch das Werkzeug selbst unter der GNU AGPL 3.0 oder später. Der vollständige Quellcode liegt hier:</p>
+  <ul>
+    <li><a href="app4.html">app4.html</a> – Oberfläche (Vorlage)</li>
+    <li><a href="core.js">core.js</a> – Erkennung und Bearbeitung</li>
+    <li><a href="bundle.py">bundle.py</a> – baut die Einzeldatei</li>
+    <li><a href="README.md">README.md</a> – Beschreibung</li>
+  </ul>
+  <p>Neu bauen: <code>npm i mupdf@1.28 pdf-lib@1.17.1</code>, dann <code>python3 bundle.py &lt;ordner-mit-node_modules&gt;</code>.</p>
+  <p><a href="../">Zurück zum Werkzeug</a></p>
+</main>
+</body>
+</html>

@@ -12,6 +12,12 @@
     "nach": "lageplan"
   },
   {
+    "ordner": "abschrift",
+    "titel": "✍️ Abschrift vorbereiten",
+    "text": "Unterschriften durch „gez. Name“ ersetzen, Anschriften auf den Ort kürzen; alles lokal im Browser",
+    "nach": "scheidungsfolgen"
+  },
+  {
     "url": "https://grundbuch.brandenburg.de/solumstar/anmeldung.htm",
     "titel": "📖 Grundbucheinsicht Brandenburg",
     "text": "Anmeldung zum Grundbuchabruf (SolumSTAR), öffnet im neuen Tab"
