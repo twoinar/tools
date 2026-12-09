@@ -28,7 +28,16 @@
   .warn { color:var(--warn); }
   button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   button:disabled { opacity:.45; cursor:default; }
-  #preview { width:100%; height:100%; border:0; background:#e9ebef; border-radius:6px; }
+  #preview { height:100%; overflow:auto; background:#e9ebef; border-radius:6px; padding:12px; }
+  .pg { position:relative; margin:0 auto 12px; max-width:900px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  .pg img { display:block; width:100%; height:auto; }
+  .pg .nr { position:absolute; right:6px; bottom:4px; font-size:11px; color:var(--muted); }
+  .mark { position:absolute; border:2px solid rgba(31,78,140,.55); border-radius:3px; background:rgba(31,78,140,.06); cursor:pointer; }
+  .mark.aus { border:2px dashed rgba(102,112,133,.6); background:none; }
+  .mark.blink { animation:blink 1.6s ease-out; }
+  @keyframes blink { 0%,40% { background:rgba(250,204,21,.55); border-color:#ca8a04; box-shadow:0 0 0 4px rgba(250,204,21,.45); } 100% { } }
+  .zeigen { float:right; font-size:12px; padding:2px 8px; margin-left:6px; background:#fff; color:var(--accent); }
+  .item.aktiv { border-color:var(--accent); box-shadow:0 0 0 2px rgba(31,78,140,.2); }
   .empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); }
   footer { position:fixed; right:12px; bottom:4px; font-size:11px; color:var(--muted); }
 </style>
@@ -60,7 +69,7 @@
     <div id="previewWrap" class="empty">Vorschau erscheint hier.</div>
   </section>
 </main>
-<footer>Version 4.0 · Stand 09.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
+<footer>Version 4.1 · Stand 09.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
 
 <script>/*__PDFLIB__*/</script>
 <script>
@@ -92,7 +101,7 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); $('optSig').check
 catch (e) { $('optSig').checked = $('optAddr').checked = true; }
 function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ optSig: $('optSig').checked, optAddr: $('optAddr').checked })); } catch (e) {} }
 
-let srcBytes = null, srcName = '', info = null, sigs = [], addrs = [], lastUrl = null, timer = null;
+let srcBytes = null, srcName = '', info = null, sigs = [], addrs = [], lastUrls = [], timer = null;
 
 $('optSig').onchange = () => { saveSettings(); if (info) { sigs.forEach((s, i) => s.use = !info.sigs[i].afterMarker && $('optSig').checked); render(); schedulePreview(); } };
 $('optAddr').onchange = () => { saveSettings(); if (info) { addrs = addrs.map(() => $('optAddr').checked); render(); schedulePreview(); } };
@@ -126,18 +135,42 @@ async function loadFile(f) {
 
 function render() {
   $('sigs').innerHTML = info.sigs.length ? info.sigs.map((s, i) => s.afterMarker
-    ? `<div class="item"><label class="chk" style="margin:0"><input type="checkbox" data-sig="${i}" ${sigs[i].use?'checked':''}><span>Seite ${s.page+1}: ${esc(s.label)} <span class="small">– bleibt erhalten, wenn nicht angehakt</span></span></label></div>`
-    : `<div class="item"><label class="chk" style="margin:0"><input type="checkbox" data-sig="${i}" ${sigs[i].use?'checked':''}><span>Seite ${s.page+1}: Unterschrift – ersetzen durch:</span></label>
+    ? `<div class="item" id="item-sig-${i}"><button class="zeigen" data-zeigen="sig-${i}" title="In der Vorschau zu dieser Stelle springen">Zur Stelle ↓</button><label class="chk" style="margin:0"><input type="checkbox" data-sig="${i}" ${sigs[i].use?'checked':''}><span>Seite ${s.page+1}: ${esc(s.label)} <span class="small">– bleibt erhalten, wenn nicht angehakt</span></span></label></div>`
+    : `<div class="item" id="item-sig-${i}"><button class="zeigen" data-zeigen="sig-${i}" title="In der Vorschau zu dieser Stelle springen">Zur Stelle ↓</button><label class="chk" style="margin:0"><input type="checkbox" data-sig="${i}" ${sigs[i].use?'checked':''}><span>Seite ${s.page+1}: Unterschrift – ersetzen durch:</span></label>
        <textarea data-sigtext="${i}" rows="${Math.max(1, sigs[i].text.split('\n').length)}">${esc(sigs[i].text)}</textarea></div>`).join('')
     + (sigs.some(s => s.use && /Vorname Nachname/.test(s.text)) ? '<div class="warn">Kein Name gefunden – bitte „Vorname Nachname“ ersetzen.</div>' : '')
     : '<span class="warn">Keine Unterschrift als eigenes Element gefunden (gescannt oder „abgeflacht“?).</span>';
   $('addrs').innerHTML = info.addresses.length ? info.addresses.map((a, i) => `
-    <label class="item chk"><input type="checkbox" data-addr="${i}" ${addrs[i]?'checked':''}>
-      <span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span><br><span class="small">bisher: ${esc(a.original)}</span></span></label>`).join('')
+    <div class="item" id="item-addr-${i}"><button class="zeigen" data-zeigen="addr-${i}" title="In der Vorschau zu dieser Stelle springen">Zur Stelle ↓</button><label class="chk" style="margin:0"><input type="checkbox" data-addr="${i}" ${addrs[i]?'checked':''}>
+      <span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span><br><span class="small">bisher: ${esc(a.original)}</span></span></label></div>`).join('')
     : 'Keine Zeile „Anschrift: Ort, Straße“ gefunden.';
   document.querySelectorAll('[data-sig]').forEach(c => c.onchange = () => { sigs[+c.dataset.sig].use = c.checked; schedulePreview(); });
   document.querySelectorAll('[data-sigtext]').forEach(t => t.oninput = () => { sigs[+t.dataset.sigtext].text = t.value; schedulePreview(); });
   document.querySelectorAll('[data-addr]').forEach(c => c.onchange = () => { addrs[+c.dataset.addr] = c.checked; schedulePreview(); });
+  document.querySelectorAll('[data-zeigen]').forEach(b => b.onclick = e => { e.preventDefault(); zeigen(b.dataset.zeigen); });
+  // Klick auf den freien Bereich eines Eintrags springt ebenfalls (Häkchen und Textfeld bleiben normal bedienbar)
+  document.querySelectorAll('#sigs .item, #addrs .item').forEach(d => d.addEventListener('click', e => {
+    if (e.target.closest('input, textarea, label, button')) return;
+    zeigen(d.id.replace('item-', ''));
+  }));
+}
+
+// ---------- Zur Stelle springen ----------
+// Alle Änderungen (Unterschriften und Anschriften) als Liste: Schlüssel, Seite, Rechteck in PDF-Punkten (oben links = 0,0)
+function stellen() {
+  return [
+    ...info.sigs.map((s, i) => ({ key: 'sig-' + i, page: s.page, rect: s.rect, an: sigs[i].use })),
+    ...info.addresses.map((a, i) => ({ key: 'addr-' + i, page: a.page, rect: a.rect, an: addrs[i] })),
+  ];
+}
+function zeigen(key) {
+  const m = document.querySelector(`.mark[data-key="${key}"]`);
+  document.querySelectorAll('.item.aktiv').forEach(x => x.classList.remove('aktiv'));
+  $('item-' + key)?.classList.add('aktiv');
+  if (!m) return;
+  const box = $('preview');
+  box.scrollTo({ top: Math.max(0, m.offsetTop + m.offsetParent.offsetTop - box.clientHeight / 3), behavior: 'smooth' });
+  m.classList.remove('blink'); void m.offsetWidth; m.classList.add('blink');
 }
 
 const build = () => core.build(mupdf, PDFLib, srcBytes, info, { sigs, addresses: addrs, vermerk: { on: false } });
@@ -146,10 +179,34 @@ async function preview() {
   if (!info) return;
   try {
     const bytes = await build();
-    if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' }));
-    const w = $('previewWrap'); w.className = ''; w.style.height = '100%';
-    w.innerHTML = `<iframe id="preview" src="${lastUrl}#view=FitH"></iframe>`;
+    const w = $('previewWrap');
+    const alt = $('preview'), scroll = alt ? alt.scrollTop : 0;
+    // Seiten mit MuPDF als Bilder zeichnen (bleibt lokal) und die geänderten Stellen markieren
+    const doc = new mupdf.PDFDocument(bytes), skala = 2;
+    const urls = [], seiten = [];
+    for (let p = 0; p < doc.countPages(); p++) {
+      const page = doc.loadPage(p), b = page.getBounds();
+      const pix = page.toPixmap(mupdf.Matrix.scale(skala, skala), mupdf.ColorSpace.DeviceRGB, false, true);
+      const url = URL.createObjectURL(new Blob([pix.asPNG()], { type: 'image/png' }));
+      urls.push(url); seiten.push({ url, b, w: b[2] - b[0], h: b[3] - b[1] });
+      pix.destroy?.(); page.destroy?.();
+    }
+    doc.destroy?.();
+    const marken = stellen();
+    w.className = ''; w.style.height = '100%';
+    w.innerHTML = '<div id="preview">' + seiten.map((s, p) => `<div class="pg" data-seite="${p}"><img src="${s.url}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" alt="Seite ${p+1}">`
+      + marken.filter(m => m.page === p).map(m => {
+          const r = m.rect, pad = 3;
+          const l = (r[0] - s.b[0] - pad) / s.w * 100, t = (r[1] - s.b[1] - pad) / s.h * 100;
+          const ww = (r[2] - r[0] + 2 * pad) / s.w * 100, hh = (r[3] - r[1] + 2 * pad) / s.h * 100;
+          return `<div class="mark${m.an ? '' : ' aus'}" data-key="${m.key}" title="${m.an ? 'geändert' : 'nicht angehakt – bleibt wie im Original'}" style="left:${l}%;top:${t}%;width:${ww}%;height:${hh}%"></div>`;
+        }).join('') + `<span class="nr">Seite ${p+1}</span></div>`).join('') + '</div>';
+    lastUrls.forEach(u => URL.revokeObjectURL(u)); lastUrls = urls;
+    $('preview').scrollTop = scroll;
+    document.querySelectorAll('.mark').forEach(m => m.onclick = () => {
+      const it = $('item-' + m.dataset.key); if (!it) return;
+      it.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); zeigen(m.dataset.key);
+    });
     status(`${sigs.filter((s, i) => s.use && !info.sigs[i].afterMarker).length} Unterschrift(en) ersetzt, ${addrs.filter(Boolean).length} Anschrift(en) gekürzt.`);
   } catch (e) { console.error(e); status('Fehler: ' + e.message, true); }
 }
