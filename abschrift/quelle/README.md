@@ -1,6 +1,6 @@
 # Abschrift-Werkzeug – README für KI-Entwickler
 
-Stand 09.12.2026 · Version 4.0
+Stand 09.12.2026 · Version 4.1
 
 ## Zweck
 Lokales Browser-Werkzeug (eine HTML-Datei, offline, Edge/Chrome) für das Notariat Thomas Woinar, Frankfurt (Oder). Es bereitet aus einer **elektronisch unterschriebenen Urkunde (PDF)** eine Abschrift vor:
@@ -44,7 +44,7 @@ Neu bauen: `npm i mupdf pdf-lib@1.17.1`, dann `python3 bundle.py`.
 
 ## Oberfläche (app4.html)
 - Ein PDF per Drag & Drop. Zwei Hauptschalter, die in localStorage `abschriftTool.v8` gespeichert werden: „Unterschriften ersetzen“ und „Anschriften kürzen“.
-- Für jede Unterschrift gibt es ein Häkchen und einen änderbaren „gez.“-Text. Für jede Anschrift gibt es ein Häkchen mit der Ansicht vorher/nachher. Dazu kommt eine Live-Vorschau im iframe.
+- Für jede Unterschrift gibt es ein Häkchen und einen änderbaren „gez.“-Text. Für jede Anschrift gibt es ein Häkchen mit der Ansicht vorher/nachher. Dazu kommt eine Live-Vorschau: Ab Version 4.1 zeichnet mupdf die Seiten selbst als Bilder (kein PDF-Viewer im iframe mehr) und markiert jede Unterschrift und Anschrift mit einem Rahmen (gestrichelt, wenn nicht angehakt). „Zur Stelle ↓“ an einem Eintrag oder ein Klick auf dessen freien Bereich scrollt die Vorschau dorthin und lässt die Stelle gelb aufblinken; ein Klick auf einen Rahmen in der Vorschau hebt umgekehrt den Eintrag in der Liste hervor.
 - Gespeichert wird als `<Name> - Abschrift.pdf`.
 - **Vorgabe des Nutzers:** In jedem Werkzeug klein die Versionsnummer und das Datum („Stand“) anzeigen. Das steht im Footer.
 

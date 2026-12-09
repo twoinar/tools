@@ -24,7 +24,7 @@ Jedes Tool liegt in einem eigenen Unterordner und läuft vollständig im Browser
   sich die Quelle geändert und das Skript muss angepasst werden; die Kollegen-Bögen bleiben dann unverändert.
   Auf dem Server sind alle Tools unter `/tools/` und der Kostenrechner ohne Login erreichbar; Login nur für
   Tools intern, das Claude-Fenster, `/api/` und Thomas' eigene Bögen unter `/boegen/` (`server/Caddyfile`).
-- `abschrift/` – Abschrift vorbereiten (Version 4.0, von Thomas gebaut): elektronisch unterschriebene Urkunde
+- `abschrift/` – Abschrift vorbereiten (Version 4.1, von Thomas gebaut; ab 4.1 eigene Vorschau mit „Zur Stelle“-Sprung): elektronisch unterschriebene Urkunde
   (UB oder Beurkundung, PDF) laden; Unterschriftsbilder der Beteiligten (Annotationen Stamp/Ink, ProDesk-Smart-
   Metadaten) werden gelöscht und durch „gez. Vorname Nachname“ ersetzt, Wohnanschriften auf den Ort gekürzt (Straße
   echt per Redaction entfernt), das Siegelbild bleibt. Beglaubigungsvermerk entsteht in XNP. Eine HTML-Datei
