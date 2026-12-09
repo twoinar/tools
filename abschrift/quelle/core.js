@@ -4,6 +4,28 @@
 
 export const SIG_TYPES = ['Stamp', 'Ink'];
 
+// ---------- Wem gehört eine Anschrift? ----------
+// Nur Wohnanschriften natürlicher Personen werden gekürzt. Steht vor „Anschrift:“ (seit dem letzten
+// Geburtsdatum bzw. seit dem Beginn des Eintrags) ein Hinweis auf eine Gesellschaft, Bank, Behörde oder
+// eine Geschäfts-/Dienstanschrift, bleibt die Anschrift (nicht angehakt). Entscheidend ist, welcher Hinweis
+// näher an der Anschrift steht: „geboren“ (Person) oder z. B. „GmbH“ (Gesellschaft).
+const PERSON_RX = /\b(geboren|geb\.|geburtsdatum)/gi;
+const FIRMA_RX = new RegExp([
+  String.raw`\b(GmbH|gGmbH|mbH|AG|UG|KG|OHG|GbR|KGaA|SE|PartG\w*|eG|e\.\s?G\.|e\.\s?V\.|e\.\s?K\.|Ltd\.?|Inc\.?|S\.à\s?r\.l\.|B\.V\.|N\.V\.)(?=[\s,;.)]|$)`,
+  String.raw`(Aktiengesellschaft|Kommanditgesellschaft|Gesellschaft\b|Genossenschaft|Stiftung|Verein\b|Sparkasse|Bank\b|Volksbank|Raiffeisenbank|Bausparkasse|Versicherung)`,
+  String.raw`(Handels|Vereins|Genossenschafts|Partnerschafts)register|\bHR[AB]\b|\bmit\s+(dem\s+)?Sitz\b|\bSitz\s+(in|der)\b`,
+  String.raw`(geschäfts|dienst|kanzlei|büro)ansässig|Geschäftsanschrift|Geschäftsadresse|Dienstanschrift|Kanzleianschrift|Büroanschrift|Firmenanschrift`,
+  String.raw`\b(die|der)\s+(Stadt|Gemeinde|Landeshauptstadt|Hansestadt|Landkreis|Amt|Bundesrepublik|Land\s+\w+)\b|Körperschaft|Anstalt\s+des\s+öffentlichen|Kirchengemeinde|Bistum|Erzbistum`,
+].join('|'), 'gi');
+function letzteFundstelle(rx, text) { let last = -1, m; rx.lastIndex = 0; while ((m = rx.exec(text))) last = m.index; return last; }
+// davor: Text vor „Anschrift:“ (aktuelle Zeile + vorige Zeilen des Eintrags); Ergebnis: Grund oder ''
+function firmenHinweis(davor) {
+  const f = letzteFundstelle(FIRMA_RX, davor), pers = letzteFundstelle(PERSON_RX, davor);
+  if (f < 0 || pers > f) return '';
+  FIRMA_RX.lastIndex = 0; let m, grund = ''; while ((m = FIRMA_RX.exec(davor))) grund = m[0];
+  return grund.trim();
+}
+
 // ---------- Text in sichtbare Zeilen mit Zeichenpositionen zerlegen ----------
 function pageLines(page) {
   const chars = [];
@@ -75,10 +97,13 @@ export function analyze(mupdf, bytes) {
   const sizes = {}; let serifVotes = 0, allVotes = 0;
   const addName = nm => { nm = nm.trim(); if (nm && !/Notar/.test(nm) && !names.includes(nm)) names.push(nm); };
 
+  let vorher = [];                         // Zeilen seit der letzten Anschrift bzw. dem letzten Eintragsbeginn (seitenübergreifend)
   for (let p = 0; p < n; p++) {
     const page = doc.loadPage(p);
     const lines = pageLines(page);
     lines.forEach(l => {
+      if (/^(\d+\.|[a-z]\)|Herrn?\b|Frau\b)/.test(l.text)) vorher = [];   // neuer Eintrag (1. / a) / Herr / Frau)
+      vorher.push(l.text); if (vorher.length > 8) vorher.shift();
       l.map.forEach(c => { if (c) { sizes[c.size.toFixed(1)] = (sizes[c.size.toFixed(1)] || 0) + 1; allVotes++; if (c.serif) serifVotes++; } });
 
       if (!marker && /Unterschrift(en)?\b.*\bvon\s*:/.test(l.text)) { marker = { page: p, y: l.y0 }; docType = 'UB'; }
@@ -96,11 +121,14 @@ export function analyze(mupdf, bytes) {
           const quads = l.map.slice(cutFrom).filter(c => c && !/\s/.test(c.c));
           if (quads.length) {
             const f = quads[0], z = quads[quads.length - 1];
-            addresses.push({ page: p, original: l.text, result: kept.trimEnd(),
+            const davor = vorher.slice(0, -1).join(' ') + ' ' + l.text.slice(0, m.index);
+            const firma = firmenHinweis(davor);
+            addresses.push({ page: p, original: l.text, result: kept.trimEnd(), firma,
               rect: [f.x0 + (f.x1 - f.x0) * 0.3, l.y0 + 1, z.x1 - (z.x1 - z.x0) * 0.3, l.y1 - 1] });
           }
         }
       }
+      if (m) vorher = [l.text.slice(l.text.indexOf('Anschrift:') + 10)];
       // UB: Personen im Vermerk („Herrn Max Mustermann,“)
       if (docType === 'UB' && marker && (p > marker.page || l.y0 >= marker.y)) {
         const nm = l.text.match(/^(Herrn?|Frau)\s+([^,]+?)\s*(,|$)/);

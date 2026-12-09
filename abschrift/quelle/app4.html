@@ -69,7 +69,7 @@
     <div id="previewWrap" class="empty">Vorschau erscheint hier.</div>
   </section>
 </main>
-<footer>Version 4.1 · Stand 09.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
+<footer>Version 4.2 · Stand 09.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
 
 <script>/*__PDFLIB__*/</script>
 <script>
@@ -104,7 +104,7 @@ function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ optSi
 let srcBytes = null, srcName = '', info = null, sigs = [], addrs = [], lastUrls = [], timer = null;
 
 $('optSig').onchange = () => { saveSettings(); if (info) { sigs.forEach((s, i) => s.use = !info.sigs[i].afterMarker && $('optSig').checked); render(); schedulePreview(); } };
-$('optAddr').onchange = () => { saveSettings(); if (info) { addrs = addrs.map(() => $('optAddr').checked); render(); schedulePreview(); } };
+$('optAddr').onchange = () => { saveSettings(); if (info) { addrs = info.addresses.map(a => $('optAddr').checked && !a.firma); render(); schedulePreview(); } };
 
 // ---------- Datei ----------
 const drop = $('drop');
@@ -123,7 +123,7 @@ async function loadFile(f) {
     info = core.analyze(mupdf, srcBytes);
     const texts = core.suggestSigTexts(info);
     sigs = info.sigs.map((s, i) => ({ use: !s.afterMarker && $('optSig').checked, text: texts[i] }));
-    addrs = info.addresses.map(() => $('optAddr').checked);
+    addrs = info.addresses.map(a => $('optAddr').checked && !a.firma);   // Gesellschaften u. ä.: nicht vorangehakt
     const art = info.docType === 'UB' ? 'Unterschriftsbeglaubigung' : info.docType === 'Beurkundung' ? 'Beurkundung' : null;
     $('fileinfo').innerHTML = esc(`${f.name} – ${info.pages} Seite(n) – `) + (art ? art : '<span class="warn">Urkundenart nicht erkannt – bitte prüfen, dass kein Siegelbild zum Entfernen angehakt ist</span>')
       + (info.names.length ? `<br>Erkannte Namen: ${info.names.map(esc).join(', ')}` : '');
@@ -142,7 +142,7 @@ function render() {
     : '<span class="warn">Keine Unterschrift als eigenes Element gefunden (gescannt oder „abgeflacht“?).</span>';
   $('addrs').innerHTML = info.addresses.length ? info.addresses.map((a, i) => `
     <div class="item" id="item-addr-${i}"><button class="zeigen" data-zeigen="addr-${i}" title="In der Vorschau zu dieser Stelle springen">Zur Stelle ↓</button><label class="chk" style="margin:0"><input type="checkbox" data-addr="${i}" ${addrs[i]?'checked':''}>
-      <span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span><br><span class="small">bisher: ${esc(a.original)}</span></span></label></div>`).join('')
+      <span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span><br><span class="small">bisher: ${esc(a.original)}</span>${a.firma ? `<br><span class="small warn">Wohl keine Wohnanschrift (Hinweis „${esc(a.firma)}“) – bleibt, nur anhaken, wenn doch gekürzt werden soll.</span>` : ''}</span></label></div>`).join('')
     : 'Keine Zeile „Anschrift: Ort, Straße“ gefunden.';
   document.querySelectorAll('[data-sig]').forEach(c => c.onchange = () => { sigs[+c.dataset.sig].use = c.checked; schedulePreview(); });
   document.querySelectorAll('[data-sigtext]').forEach(t => t.oninput = () => { sigs[+t.dataset.sigtext].text = t.value; schedulePreview(); });
