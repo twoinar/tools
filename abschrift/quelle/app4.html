@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Abschrift vorbereiten – gez. / Anschrift</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#d8dde6; --bg:#f5f6f8; --accent:#1f4e8c; --ok:#166534; --warn:#9a3412; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:12px 22px; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:14px; }
+  header h1 { font-size:17px; margin:0; }
+  header .sub { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: 440px 1fr; gap:16px; padding:16px 22px; height:calc(100vh - 70px); }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; overflow:auto; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:18px 0 8px; }
+  h2:first-child { margin-top:0; }
+  #drop { border:2px dashed var(--line); border-radius:8px; padding:22px; text-align:center; color:var(--muted); cursor:pointer; }
+  #drop.over { border-color:var(--accent); background:#eef3fa; }
+  #drop b { color:var(--ink); }
+  .chk { display:flex; align-items:flex-start; gap:7px; margin:6px 0; font-weight:400; cursor:pointer; }
+  .chk input { margin-top:3px; }
+  .master { font-weight:600; }
+  .item { border:1px solid var(--line); border-radius:6px; padding:7px 9px; margin:5px 0; font-size:13px; }
+  .item textarea { width:100%; margin-top:5px; padding:5px 8px; border:1px solid var(--line); border-radius:5px; font:inherit; resize:vertical; min-height:30px; }
+  .res { color:var(--ok); }
+  .small { font-size:12px; color:var(--muted); }
+  .warn { color:var(--warn); }
+  button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  #preview { width:100%; height:100%; border:0; background:#e9ebef; border-radius:6px; }
+  .empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); }
+  footer { position:fixed; right:12px; bottom:4px; font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Abschrift vorbereiten</h1>
+  <span class="sub">Unterschriften → „gez. Name“ · Anschriften → nur Ort · Siegelbild bleibt — alles lokal, nichts verlässt diesen Rechner</span>
+</header>
+<main>
+  <section class="panel">
+    <h2>1. Unterschriebenes PDF (UB oder Beurkundung)</h2>
+    <div id="drop"><b>PDF hierher ziehen</b><br>oder klicken zum Auswählen
+      <input type="file" id="file" accept="application/pdf" hidden></div>
+    <div id="fileinfo" class="small" style="margin-top:6px">Programm wird geladen …</div>
+
+    <h2>2. Unterschriften</h2>
+    <label class="chk master"><input type="checkbox" id="optSig"><span>Unterschriften durch „gez. Name“ ersetzen</span></label>
+    <div id="sigs" class="small"></div>
+
+    <h2>3. Anschriften</h2>
+    <label class="chk master"><input type="checkbox" id="optAddr"><span>Anschriften auf den Ort kürzen</span></label>
+    <div id="addrs" class="small"></div>
+
+    <div style="margin-top:18px"><button id="btnSave" disabled>PDF speichern</button></div>
+    <div id="status" class="small" style="margin-top:6px"></div>
+  </section>
+  <section class="panel" style="padding:8px">
+    <div id="previewWrap" class="empty">Vorschau erscheint hier.</div>
+  </section>
+</main>
+<footer>Version 4.0 · Stand 09.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
+
+<script>/*__PDFLIB__*/</script>
+<script>
+window.__B64 = { wasm: "/*__WASM__*/", wasmjs: "/*__WASMJS__*/", mupdfjs: "/*__MUPDFJS__*/", core: "/*__CORE__*/" };
+</script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const b64bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64text = s => new TextDecoder().decode(b64bytes(s));
+const modUrl = src => URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- Bibliotheken (eingebettet, offline) ----------
+let mupdf, core;
+try {
+  const gz = new Blob([b64bytes(window.__B64.wasm)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  globalThis.$libmupdf_wasm_Module = { locateFile: () => 'mupdf-wasm.wasm', wasmBinary: new Uint8Array(await new Response(gz).arrayBuffer()) };
+  const wasmJs = modUrl(b64text(window.__B64.wasmjs));
+  mupdf = await import(modUrl(b64text(window.__B64.mupdfjs).replace('"./mupdf-wasm.js"', JSON.stringify(wasmJs))));
+  core = await import(modUrl(b64text(window.__B64.core)));
+  $('fileinfo').textContent = '';
+} catch (e) {
+  $('fileinfo').innerHTML = '<span class="warn">Programm konnte nicht geladen werden: ' + esc(e.message) + '. Bitte in Edge oder Chrome öffnen.</span>';
+}
+
+// ---------- Einstellungen (werden gemerkt) ----------
+const KEY = 'abschriftTool.v8';
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); $('optSig').checked = s.optSig !== false; $('optAddr').checked = s.optAddr !== false; }
+catch (e) { $('optSig').checked = $('optAddr').checked = true; }
+function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify({ optSig: $('optSig').checked, optAddr: $('optAddr').checked })); } catch (e) {} }
+
+let srcBytes = null, srcName = '', info = null, sigs = [], addrs = [], lastUrl = null, timer = null;
+
+$('optSig').onchange = () => { saveSettings(); if (info) { sigs.forEach((s, i) => s.use = !info.sigs[i].afterMarker && $('optSig').checked); render(); schedulePreview(); } };
+$('optAddr').onchange = () => { saveSettings(); if (info) { addrs = addrs.map(() => $('optAddr').checked); render(); schedulePreview(); } };
+
+// ---------- Datei ----------
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); };
+$('file').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; };
+
+async function loadFile(f) {
+  if (!mupdf) return;
+  status('');
+  try {
+    srcBytes = new Uint8Array(await f.arrayBuffer());
+    srcName = f.name.replace(/\.pdf$/i, '');
+    info = core.analyze(mupdf, srcBytes);
+    const texts = core.suggestSigTexts(info);
+    sigs = info.sigs.map((s, i) => ({ use: !s.afterMarker && $('optSig').checked, text: texts[i] }));
+    addrs = info.addresses.map(() => $('optAddr').checked);
+    const art = info.docType === 'UB' ? 'Unterschriftsbeglaubigung' : info.docType === 'Beurkundung' ? 'Beurkundung' : null;
+    $('fileinfo').innerHTML = esc(`${f.name} – ${info.pages} Seite(n) – `) + (art ? art : '<span class="warn">Urkundenart nicht erkannt – bitte prüfen, dass kein Siegelbild zum Entfernen angehakt ist</span>')
+      + (info.names.length ? `<br>Erkannte Namen: ${info.names.map(esc).join(', ')}` : '');
+    render();
+    $('btnSave').disabled = false;
+    await preview();
+  } catch (e) { console.error(e); status('Datei konnte nicht verarbeitet werden: ' + e.message, true); }
+}
+
+function render() {
+  $('sigs').innerHTML = info.sigs.length ? info.sigs.map((s, i) => s.afterMarker
+    ? `<div class="item"><label class="chk" style="margin:0"><input type="checkbox" data-sig="${i}" ${sigs[i].use?'checked':''}><span>Seite ${s.page+1}: ${esc(s.label)} <span class="small">– bleibt erhalten, wenn nicht angehakt</span></span></label></div>`
+    : `<div class="item"><label class="chk" style="margin:0"><input type="checkbox" data-sig="${i}" ${sigs[i].use?'checked':''}><span>Seite ${s.page+1}: Unterschrift – ersetzen durch:</span></label>
+       <textarea data-sigtext="${i}" rows="${Math.max(1, sigs[i].text.split('\n').length)}">${esc(sigs[i].text)}</textarea></div>`).join('')
+    + (sigs.some(s => s.use && /Vorname Nachname/.test(s.text)) ? '<div class="warn">Kein Name gefunden – bitte „Vorname Nachname“ ersetzen.</div>' : '')
+    : '<span class="warn">Keine Unterschrift als eigenes Element gefunden (gescannt oder „abgeflacht“?).</span>';
+  $('addrs').innerHTML = info.addresses.length ? info.addresses.map((a, i) => `
+    <label class="item chk"><input type="checkbox" data-addr="${i}" ${addrs[i]?'checked':''}>
+      <span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span><br><span class="small">bisher: ${esc(a.original)}</span></span></label>`).join('')
+    : 'Keine Zeile „Anschrift: Ort, Straße“ gefunden.';
+  document.querySelectorAll('[data-sig]').forEach(c => c.onchange = () => { sigs[+c.dataset.sig].use = c.checked; schedulePreview(); });
+  document.querySelectorAll('[data-sigtext]').forEach(t => t.oninput = () => { sigs[+t.dataset.sigtext].text = t.value; schedulePreview(); });
+  document.querySelectorAll('[data-addr]').forEach(c => c.onchange = () => { addrs[+c.dataset.addr] = c.checked; schedulePreview(); });
+}
+
+const build = () => core.build(mupdf, PDFLib, srcBytes, info, { sigs, addresses: addrs, vermerk: { on: false } });
+function schedulePreview() { clearTimeout(timer); timer = setTimeout(preview, 400); }
+async function preview() {
+  if (!info) return;
+  try {
+    const bytes = await build();
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' }));
+    const w = $('previewWrap'); w.className = ''; w.style.height = '100%';
+    w.innerHTML = `<iframe id="preview" src="${lastUrl}#view=FitH"></iframe>`;
+    status(`${sigs.filter((s, i) => s.use && !info.sigs[i].afterMarker).length} Unterschrift(en) ersetzt, ${addrs.filter(Boolean).length} Anschrift(en) gekürzt.`);
+  } catch (e) { console.error(e); status('Fehler: ' + e.message, true); }
+}
+$('btnSave').onclick = async () => {
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([await build()], { type:'application/pdf' }));
+    a.download = srcName + ' - Abschrift.pdf';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { status('Fehler: ' + e.message, true); }
+};
+function status(t, warn) { $('status').textContent = t; $('status').className = 'small' + (warn ? ' warn' : ''); }
+</script>
+</body>
+</html>

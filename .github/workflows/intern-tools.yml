@@ -9,6 +9,7 @@ on:
     paths:
       - "lageplan/**"
       - "scheidungsfolgen/**"
+      - "abschrift/**"
       - "werkzeuge/intern-tools.json"
       - "werkzeuge/intern-tools.py"
       - ".github/workflows/intern-tools.yml"
