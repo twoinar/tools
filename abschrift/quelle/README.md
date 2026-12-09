@@ -1,6 +1,6 @@
 # Abschrift-Werkzeug – README für KI-Entwickler
 
-Stand 09.12.2026 · Version 4.1
+Stand 09.12.2026 · Version 4.2
 
 ## Zweck
 Lokales Browser-Werkzeug (eine HTML-Datei, offline, Edge/Chrome) für das Notariat Thomas Woinar, Frankfurt (Oder). Es bereitet aus einer **elektronisch unterschriebenen Urkunde (PDF)** eine Abschrift vor:
@@ -30,7 +30,7 @@ Neu bauen: `npm i mupdf pdf-lib@1.17.1`, dann `python3 bundle.py`.
 - **Urkundenart**:
   - `UB`, wenn eine Zeile „… Unterschrift(en) … von:“ enthält. Die Namen kommen dann aus den folgenden Zeilen „Herrn/Frau Vorname Nachname,“.
   - `Beurkundung`, wenn eine Zeile „erschienen“ enthält. Die Namen kommen aus dem Block „1. Frau …, 2. Herr …“, bis zu einer Zeile, die mit „Es handel… / Die Beteiligten …“ beginnt. Zeilen mit „Notar“ werden ignoriert.
-- **Anschriften**: Zeilen, die „Anschrift: Ort, Straße[,]“ enthalten. Steht am Zeilenende ein Komma, bleibt das Komma nach dem Ort stehen, sonst wird es mit entfernt. Das Schwärzungsrechteck wird an den Rändern um 30 % der Zeichenbreite eingerückt, damit die Nachbarzeichen „)“ und „,“ nicht mitgelöscht werden.
+- **Anschriften**: Zeilen, die „Anschrift: Ort, Straße[,]“ enthalten. Steht am Zeilenende ein Komma, bleibt das Komma nach dem Ort stehen, sonst wird es mit entfernt. Ab Version 4.2 werden nur Wohnanschriften natürlicher Personen vorangehakt: Steht vor „Anschrift:“ (seit Beginn des Eintrags „1.“/„a)“/„Herr“/„Frau“ bzw. seit der letzten Anschrift, höchstens 8 Zeilen) ein Hinweis auf eine Gesellschaft, Bank, Behörde oder Geschäftsanschrift (GmbH, AG, UG, KG, eG, e.V., HRB, „mit Sitz“, Sparkasse, „geschäftsansässig“, „die Stadt“ …) und näher an der Anschrift als „geboren“, bekommt die Anschrift `firma` (gefundener Hinweis) und ist nicht angehakt (`firmenHinweis()` in `core.js`). Das Schwärzungsrechteck wird an den Rändern um 30 % der Zeichenbreite eingerückt, damit die Nachbarzeichen „)“ und „,“ nicht mitgelöscht werden.
 - **Unterschrift oder Siegel** (Annotationen vom Typ `Stamp` und `Ink`), in dieser Reihenfolge:
   1. **ProDesk-Smart-Metadaten** im Annotationsschlüssel `TrnCustomData` → `prodesksmart-epbk-signature-field-data` (JSON): `type === "signer"` bedeutet Unterschrift, alles andere wird behalten. Steht dort `person.firstName/lastName`, wird dieser Name direkt für „gez.“ verwendet.
   2. Ohne Metadaten bei einer UB: Bilder unterhalb des Vermerks gelten als Siegel.
