@@ -28,7 +28,7 @@
   .warn { color:var(--warn); }
   button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   button:disabled { opacity:.45; cursor:default; }
-  #preview { height:100%; overflow:auto; background:#e9ebef; border-radius:6px; padding:12px; }
+  #preview { position:relative; height:100%; overflow:auto; background:#e9ebef; border-radius:6px; padding:12px; }
   .pg { position:relative; margin:0 auto 12px; max-width:900px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.18); }
   .pg img { display:block; width:100%; height:auto; }
   .pg .nr { position:absolute; right:6px; bottom:4px; font-size:11px; color:var(--muted); }
@@ -36,6 +36,12 @@
   .mark.aus { border:2px dashed rgba(102,112,133,.6); background:none; }
   .mark.blink { animation:blink 1.6s ease-out; }
   @keyframes blink { 0%,40% { background:rgba(250,204,21,.55); border-color:#ca8a04; box-shadow:0 0 0 4px rgba(250,204,21,.45); } 100% { } }
+  .mark.edit { cursor:move; touch-action:none; min-height:5px; }
+  .mark .h { position:absolute; width:10px; height:10px; background:#fff; border:1.5px solid var(--accent); border-radius:2px; }
+  .mark .h.nw { left:-7px; top:-7px; cursor:nwse-resize; }
+  .mark .h.se { right:-7px; bottom:-7px; cursor:nwse-resize; }
+  .mark.ziehen { background:rgba(250,204,21,.25); }
+  .knopf2 { font-size:12px; padding:2px 8px; background:#fff; color:var(--accent); }
   .zeigen { float:right; font-size:12px; padding:2px 8px; margin-left:6px; background:#fff; color:var(--accent); }
   .item.aktiv { border-color:var(--accent); box-shadow:0 0 0 2px rgba(31,78,140,.2); }
   .empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); }
@@ -61,6 +67,9 @@
     <h2>3. Anschriften</h2>
     <label class="chk master"><input type="checkbox" id="optAddr"><span>Anschriften auf den Ort kürzen</span></label>
     <div id="addrs" class="small"></div>
+    <div class="small" style="margin-top:6px"><button class="knopf2" id="btnBereich" disabled>+ Weiteren Bereich entfernen</button>
+      <br>Die Rahmen in der Vorschau lassen sich mit der Maus verschieben und an den Ecken größer oder kleiner ziehen.
+      Alles, was ein Rahmen berührt, wird aus der PDF entfernt – Rahmen daher schmal in der Zeilenmitte halten.</div>
 
     <div style="margin-top:18px"><button id="btnSave" disabled>PDF speichern</button></div>
     <div id="status" class="small" style="margin-top:6px"></div>
@@ -69,7 +78,7 @@
     <div id="previewWrap" class="empty">Vorschau erscheint hier.</div>
   </section>
 </main>
-<footer>Version 4.2 · Stand 09.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
+<footer>Version 4.3 · Stand 14.12.2026 · <a href="quelle/" style="color:inherit">Quellcode und Lizenz (AGPL, MuPDF)</a></footer>
 
 <script>/*__PDFLIB__*/</script>
 <script>
@@ -124,11 +133,12 @@ async function loadFile(f) {
     const texts = core.suggestSigTexts(info);
     sigs = info.sigs.map((s, i) => ({ use: !s.afterMarker && $('optSig').checked, text: texts[i] }));
     addrs = info.addresses.map(a => $('optAddr').checked && !a.firma);   // Gesellschaften u. ä.: nicht vorangehakt
+    info.addresses.forEach(a => a.orig = JSON.stringify(a.rects));      // für „Rahmen zurücksetzen“
     const art = info.docType === 'UB' ? 'Unterschriftsbeglaubigung' : info.docType === 'Beurkundung' ? 'Beurkundung' : null;
     $('fileinfo').innerHTML = esc(`${f.name} – ${info.pages} Seite(n) – `) + (art ? art : '<span class="warn">Urkundenart nicht erkannt – bitte prüfen, dass kein Siegelbild zum Entfernen angehakt ist</span>')
       + (info.names.length ? `<br>Erkannte Namen: ${info.names.map(esc).join(', ')}` : '');
     render();
-    $('btnSave').disabled = false;
+    $('btnSave').disabled = false; $('btnBereich').disabled = false;
     await preview();
   } catch (e) { console.error(e); status('Datei konnte nicht verarbeitet werden: ' + e.message, true); }
 }
@@ -142,12 +152,17 @@ function render() {
     : '<span class="warn">Keine Unterschrift als eigenes Element gefunden (gescannt oder „abgeflacht“?).</span>';
   $('addrs').innerHTML = info.addresses.length ? info.addresses.map((a, i) => `
     <div class="item" id="item-addr-${i}"><button class="zeigen" data-zeigen="addr-${i}" title="In der Vorschau zu dieser Stelle springen">Zur Stelle ↓</button><label class="chk" style="margin:0"><input type="checkbox" data-addr="${i}" ${addrs[i]?'checked':''}>
-      <span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span><br><span class="small">bisher: ${esc(a.original)}</span>${a.firma ? `<br><span class="small warn">Wohl keine Wohnanschrift (Hinweis „${esc(a.firma)}“) – bleibt, nur anhaken, wenn doch gekürzt werden soll.</span>` : ''}</span></label></div>`).join('')
+      ${a.manuell ? `<span>Seite ${a.page+1}: eigener Bereich – in der Vorschau an die richtige Stelle ziehen und die Größe anpassen</span></label>
+        <button class="knopf2" data-entfernen="${i}" style="margin-top:4px">Bereich löschen</button>`
+      : `<span>Seite ${a.page+1}: <span class="res">${esc(a.result)}</span>${a.umbruch ? ' <span class="small">(über Zeilenumbruch)</span>' : ''}<br><span class="small">bisher: ${esc(a.original)}</span>${a.firma ? `<br><span class="small warn">Wohl keine Wohnanschrift (Hinweis „${esc(a.firma)}“) – bleibt, nur anhaken, wenn doch gekürzt werden soll.</span>` : ''}</span></label>`
+        + (a.orig && a.orig !== JSON.stringify(a.rects) ? `<div class="small">Rahmen von Hand angepasst – die Liste oben zeigt den erkannten Text. <button class="knopf2" data-zurueck="${i}">↺ Rahmen zurücksetzen</button></div>` : '')}</div>`).join('')
     : 'Keine Zeile „Anschrift: Ort, Straße“ gefunden.';
   document.querySelectorAll('[data-sig]').forEach(c => c.onchange = () => { sigs[+c.dataset.sig].use = c.checked; schedulePreview(); });
   document.querySelectorAll('[data-sigtext]').forEach(t => t.oninput = () => { sigs[+t.dataset.sigtext].text = t.value; schedulePreview(); });
   document.querySelectorAll('[data-addr]').forEach(c => c.onchange = () => { addrs[+c.dataset.addr] = c.checked; schedulePreview(); });
   document.querySelectorAll('[data-zeigen]').forEach(b => b.onclick = e => { e.preventDefault(); zeigen(b.dataset.zeigen); });
+  document.querySelectorAll('[data-zurueck]').forEach(b => b.onclick = () => { const a = info.addresses[+b.dataset.zurueck]; a.rects = JSON.parse(a.orig); render(); schedulePreview(); });
+  document.querySelectorAll('[data-entfernen]').forEach(b => b.onclick = () => { const i = +b.dataset.entfernen; info.addresses.splice(i, 1); addrs.splice(i, 1); render(); schedulePreview(); });
   // Klick auf den freien Bereich eines Eintrags springt ebenfalls (Häkchen und Textfeld bleiben normal bedienbar)
   document.querySelectorAll('#sigs .item, #addrs .item').forEach(d => d.addEventListener('click', e => {
     if (e.target.closest('input, textarea, label, button')) return;
@@ -160,7 +175,7 @@ function render() {
 function stellen() {
   return [
     ...info.sigs.map((s, i) => ({ key: 'sig-' + i, page: s.page, rect: s.rect, an: sigs[i].use })),
-    ...info.addresses.map((a, i) => ({ key: 'addr-' + i, page: a.page, rect: a.rect, an: addrs[i] })),
+    ...info.addresses.flatMap((a, i) => a.rects.map((r, j) => ({ key: 'addr-' + i, j, page: r.page, rect: r.rect, an: addrs[i], edit: true }))),
   ];
 }
 function zeigen(key) {
@@ -172,6 +187,50 @@ function zeigen(key) {
   box.scrollTo({ top: Math.max(0, m.offsetTop + m.offsetParent.offsetTop - box.clientHeight / 3), behavior: 'smooth' });
   m.classList.remove('blink'); void m.offsetWidth; m.classList.add('blink');
 }
+
+// ---------- Rahmen von Hand verschieben / Größe ändern ----------
+function rahmenZiehen(m) {
+  m.onpointerdown = e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const pg = m.parentElement, b = pg.dataset.b.split(',').map(Number);
+    const pt = (b[2] - b[0]) / pg.clientWidth;                       // PDF-Punkte je Bildschirmpixel
+    const a = info.addresses[+m.dataset.key.split('-')[1]], ri = a.rects[+m.dataset.j];
+    const art = e.target.classList.contains('nw') ? 'nw' : e.target.classList.contains('se') ? 'se' : 'move';
+    const x0 = e.clientX, y0 = e.clientY, r0 = [...ri.rect];
+    let r = r0, bewegt = false;
+    m.setPointerCapture(e.pointerId); m.classList.add('ziehen');
+    m.onpointermove = ev => {
+      const dx = (ev.clientX - x0) * pt, dy = (ev.clientY - y0) * pt;
+      if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 2) bewegt = true;
+      if (art === 'move') r = [r0[0] + dx, r0[1] + dy, r0[2] + dx, r0[3] + dy];
+      else if (art === 'nw') r = [Math.min(r0[0] + dx, r0[2] - 3), Math.min(r0[1] + dy, r0[3] - 2), r0[2], r0[3]];
+      else r = [r0[0], r0[1], Math.max(r0[2] + dx, r0[0] + 3), Math.max(r0[3] + dy, r0[1] + 2)];
+      const w = b[2] - b[0], h = b[3] - b[1];
+      m.style.left = (r[0] - b[0]) / w * 100 + '%'; m.style.top = (r[1] - b[1]) / h * 100 + '%';
+      m.style.width = (r[2] - r[0]) / w * 100 + '%'; m.style.height = (r[3] - r[1]) / h * 100 + '%';
+    };
+    m.onpointerup = () => {
+      m.onpointermove = m.onpointerup = null; m.classList.remove('ziehen');
+      if (!bewegt) return;                                            // nur geklickt: wie bisher Eintrag hervorheben
+      m._gezogen = true;
+      ri.rect = r; addrs[+m.dataset.key.split('-')[1]] = true;          // verschobener Rahmen gilt als angehakt
+      render(); schedulePreview();
+    };
+  };
+}
+// eigenen Bereich auf der gerade sichtbaren Seite anlegen
+$('btnBereich').onclick = () => {
+  if (!info) return;
+  const box = $('preview'); let p = 0, b = null;
+  if (box) for (const pg of box.querySelectorAll('.pg')) { if (pg.offsetTop <= box.scrollTop + box.clientHeight / 3) { p = +pg.dataset.seite; b = pg.dataset.b.split(',').map(Number); } }
+  if (!b) b = [0, 0, 595, 842];
+  const w = b[2] - b[0], h = b[3] - b[1], sz = info.size || 11;
+  const y = b[1] + Math.min(h - 40, Math.max(40, (box ? (box.scrollTop + box.clientHeight / 2 - (box.querySelector(`.pg[data-seite="${p}"]`)?.offsetTop || 0)) * w / (box.querySelector('.pg')?.clientWidth || w) : h / 2)));
+  info.addresses.push({ page: p, manuell: true, original: '', result: '', firma: '', rects: [{ page: p, rect: [b[0] + w * 0.3, y - sz * 0.6, b[0] + w * 0.55, y - sz * 0.15] }] });
+  addrs.push(true);
+  render(); preview().then(() => zeigen('addr-' + (info.addresses.length - 1)));
+};
 
 const build = () => core.build(mupdf, PDFLib, srcBytes, info, { sigs, addresses: addrs, vermerk: { on: false } });
 function schedulePreview() { clearTimeout(timer); timer = setTimeout(preview, 400); }
@@ -194,16 +253,18 @@ async function preview() {
     doc.destroy?.();
     const marken = stellen();
     w.className = ''; w.style.height = '100%';
-    w.innerHTML = '<div id="preview">' + seiten.map((s, p) => `<div class="pg" data-seite="${p}"><img src="${s.url}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" alt="Seite ${p+1}">`
+    w.innerHTML = '<div id="preview">' + seiten.map((s, p) => `<div class="pg" data-seite="${p}" data-b="${s.b.join(',')}"><img src="${s.url}" width="${Math.round(s.w)}" height="${Math.round(s.h)}" alt="Seite ${p+1}">`
       + marken.filter(m => m.page === p).map(m => {
-          const r = m.rect, pad = 3;
+          const r = m.rect, pad = m.edit ? 0 : 3;   // Anschriften: Rahmen = genau der Bereich, der entfernt wird
           const l = (r[0] - s.b[0] - pad) / s.w * 100, t = (r[1] - s.b[1] - pad) / s.h * 100;
           const ww = (r[2] - r[0] + 2 * pad) / s.w * 100, hh = (r[3] - r[1] + 2 * pad) / s.h * 100;
-          return `<div class="mark${m.an ? '' : ' aus'}" data-key="${m.key}" title="${m.an ? 'geändert' : 'nicht angehakt – bleibt wie im Original'}" style="left:${l}%;top:${t}%;width:${ww}%;height:${hh}%"></div>`;
+          return `<div class="mark${m.an ? '' : ' aus'}${m.edit ? ' edit' : ''}" data-key="${m.key}"${m.edit ? ` data-j="${m.j}"` : ''} title="${m.edit ? 'Verschieben: ziehen · Größe: an den Ecken ziehen' : m.an ? 'geändert' : 'nicht angehakt – bleibt wie im Original'}" style="left:${l}%;top:${t}%;width:${ww}%;height:${hh}%">${m.edit ? '<span class="h nw"></span><span class="h se"></span>' : ''}</div>`;
         }).join('') + `<span class="nr">Seite ${p+1}</span></div>`).join('') + '</div>';
     lastUrls.forEach(u => URL.revokeObjectURL(u)); lastUrls = urls;
     $('preview').scrollTop = scroll;
+    document.querySelectorAll('.mark.edit').forEach(rahmenZiehen);
     document.querySelectorAll('.mark').forEach(m => m.onclick = () => {
+      if (m._gezogen) { m._gezogen = false; return; }
       const it = $('item-' + m.dataset.key); if (!it) return;
       it.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); zeigen(m.dataset.key);
     });

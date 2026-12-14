@@ -1,6 +1,6 @@
 # Abschrift-Werkzeug – README für KI-Entwickler
 
-Stand 09.12.2026 · Version 4.2
+Stand 14.12.2026 · Version 4.3
 
 ## Zweck
 Lokales Browser-Werkzeug (eine HTML-Datei, offline, Edge/Chrome) für das Notariat Thomas Woinar, Frankfurt (Oder). Es bereitet aus einer **elektronisch unterschriebenen Urkunde (PDF)** eine Abschrift vor:
@@ -30,7 +30,7 @@ Neu bauen: `npm i mupdf pdf-lib@1.17.1`, dann `python3 bundle.py`.
 - **Urkundenart**:
   - `UB`, wenn eine Zeile „… Unterschrift(en) … von:“ enthält. Die Namen kommen dann aus den folgenden Zeilen „Herrn/Frau Vorname Nachname,“.
   - `Beurkundung`, wenn eine Zeile „erschienen“ enthält. Die Namen kommen aus dem Block „1. Frau …, 2. Herr …“, bis zu einer Zeile, die mit „Es handel… / Die Beteiligten …“ beginnt. Zeilen mit „Notar“ werden ignoriert.
-- **Anschriften**: Zeilen, die „Anschrift: Ort, Straße[,]“ enthalten. Steht am Zeilenende ein Komma, bleibt das Komma nach dem Ort stehen, sonst wird es mit entfernt. Ab Version 4.2 werden nur Wohnanschriften natürlicher Personen vorangehakt: Steht vor „Anschrift:“ (seit Beginn des Eintrags „1.“/„a)“/„Herr“/„Frau“ bzw. seit der letzten Anschrift, höchstens 8 Zeilen) ein Hinweis auf eine Gesellschaft, Bank, Behörde oder Geschäftsanschrift (GmbH, AG, UG, KG, eG, e.V., HRB, „mit Sitz“, Sparkasse, „geschäftsansässig“, „die Stadt“ …) und näher an der Anschrift als „geboren“, bekommt die Anschrift `firma` (gefundener Hinweis) und ist nicht angehakt (`firmenHinweis()` in `core.js`). Das Schwärzungsrechteck wird an den Rändern um 30 % der Zeichenbreite eingerückt, damit die Nachbarzeichen „)“ und „,“ nicht mitgelöscht werden.
+- **Anschriften**: Zeilen, die „Anschrift: Ort, Straße[,]“ enthalten. Steht am Zeilenende ein Komma, bleibt das Komma nach dem Ort stehen, sonst wird es mit entfernt. Ab Version 4.3 (`anschriftKuerzen()`): Gelöscht wird nur die Straße zwischen dem Komma nach dem Ort und dem Komma nach der Hausnummer; Text dahinter („ausgewiesen durch …“) bleibt. Läuft die Anschrift über einen Zeilenumbruch (Ort oder Straße erst in der nächsten Zeile, Silbentrennung „Bahn-/hof 2“, auch über den Seitenwechsel), wird die nächste Zeile einbezogen, aber nur, wenn der gelöschte Teil eine Ziffer (Hausnummer) enthält. Ein Rechteck je Zeile, senkrecht nur von 0,6 bis 0,15 Schriftgröße über der Grundlinie: MuPDF entfernt jedes Zeichen, dessen Glyphen-Rechteck (mit Ober-/Unterlängen) den Bereich berührt; volle Zeilenhöhe hat bei engem Zeilenabstand die Nachbarzeilen mitgelöscht. In der Vorschau lassen sich die Anschriften-Rahmen verschieben und an den Ecken ändern (`rahmenZiehen()`), „+ Weiteren Bereich entfernen“ legt einen eigenen Rahmen an (`manuell`), „↺ Rahmen zurücksetzen“ stellt den erkannten Rahmen wieder her. Adressen haben dafür `rects: [{page, rect}]` statt `rect`. Ab Version 4.2 werden nur Wohnanschriften natürlicher Personen vorangehakt: Steht vor „Anschrift:“ (seit Beginn des Eintrags „1.“/„a)“/„Herr“/„Frau“ bzw. seit der letzten Anschrift, höchstens 8 Zeilen) ein Hinweis auf eine Gesellschaft, Bank, Behörde oder Geschäftsanschrift (GmbH, AG, UG, KG, eG, e.V., HRB, „mit Sitz“, Sparkasse, „geschäftsansässig“, „die Stadt“ …) und näher an der Anschrift als „geboren“, bekommt die Anschrift `firma` (gefundener Hinweis) und ist nicht angehakt (`firmenHinweis()` in `core.js`). Das Schwärzungsrechteck wird an den Rändern um 30 % der Zeichenbreite eingerückt, damit die Nachbarzeichen „)“ und „,“ nicht mitgelöscht werden.
 - **Unterschrift oder Siegel** (Annotationen vom Typ `Stamp` und `Ink`), in dieser Reihenfolge:
   1. **ProDesk-Smart-Metadaten** im Annotationsschlüssel `TrnCustomData` → `prodesksmart-epbk-signature-field-data` (JSON): `type === "signer"` bedeutet Unterschrift, alles andere wird behalten. Steht dort `person.firstName/lastName`, wird dieser Name direkt für „gez.“ verwendet.
   2. Ohne Metadaten bei einer UB: Bilder unterhalb des Vermerks gelten als Siegel.
@@ -50,6 +50,5 @@ Neu bauen: `npm i mupdf pdf-lib@1.17.1`, dann `python3 bundle.py`.
 
 ## Offene Punkte und Grenzen
 - Mit einem echten, unterschriebenen ProDesk-PDF einer Beurkundung noch nicht geprüft. Offen ist vor allem, wie das Siegelbild dort gekennzeichnet ist. Getestet wurde mit nachgebauten PDFs und einem echten UB-Test-PDF.
-- Wenn die Anschrift umbricht (Straße in der nächsten Zeile), wird nur die erste Zeile erkannt.
 - Gescannte oder abgeflachte PDFs werden nicht unterstützt, weil die Unterschrift dort kein eigenes Element ist.
 - Geburtsdaten bleiben bewusst stehen. Gekürzt werden nur die Straßen.
