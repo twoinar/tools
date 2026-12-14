@@ -87,6 +87,59 @@ function looksLikeSeal(mupdf, a) {
   } catch (e) { return false; }
 }
 
+// ---------- Anschrift kürzen ----------
+// l = Zeile mit „Anschrift:“, next = folgende Zeile (auch erste Zeile der nächsten Seite) oder null.
+// Gekürzt wird die Straße zwischen dem Komma nach dem Ort und dem Komma nach der Hausnummer.
+// Läuft die Anschrift über einen Zeilenumbruch (Ort oder Straße in der nächsten Zeile, „Bahn-/hof 2“),
+// wird die nächste Zeile mit einbezogen. Text hinter dem Komma nach der Hausnummer bleibt stehen.
+function anschriftKuerzen(l, next, m) {
+  const start = m.index + m[0].length;
+  const rest1 = l.text.slice(start);
+  const c1 = rest1.indexOf(',');
+  let mitNext = false;
+  if (c1 < 0) mitNext = true;                                  // Ort läuft in die nächste Zeile (oder Anschrift erst dort)
+  else {
+    const str1 = rest1.slice(c1 + 1);
+    if (!str1.includes(',')) {
+      if (!str1.trim() || !/\d/.test(str1) || /-\s*$/.test(str1)) mitNext = true;   // Straße/Hausnummer erst in der nächsten Zeile
+    }
+  }
+  if (mitNext && !next) mitNext = false;
+  // Zeichenstrom ab „Anschrift:“ (Zeile 1, ggf. + Zeile 2), jedes Zeichen mit Herkunftszeile
+  const st = [];
+  for (let k = start; k < l.text.length; k++) st.push({ ch: l.text[k], c: l.map[k], z: 0 });
+  if (mitNext) { st.push({ ch: ' ', c: null, z: 1 }); for (let k = 0; k < next.text.length; k++) st.push({ ch: next.text[k], c: next.map[k], z: 1 }); }
+  const t = st.map(x => x.ch).join('');
+  const c = t.indexOf(',');
+  if (c < 0) return null;
+  let von, bis;                                                // Bereich [von, bis] im Strom, der gelöscht wird
+  const e = t.indexOf(',', c + 1);
+  if (e > c && (!mitNext || st[e].z === 1 || st.slice(c + 1, e).every(x => x.z === 0))) { von = c + 1; bis = e; }   // „Ort, Straße 12,“ → „Ort,“
+  else if (!mitNext) { von = c; bis = t.length - 1; }          // „Ort, Straße 12“ am Zeilenende → „Ort“
+  else {                                                       // kein Komma nach der Hausnummer: bis zum ersten Wort mit Ziffer in Zeile 2
+    const off = st.findIndex(x => x.z === 1);
+    const mm = t.slice(off).match(/\S*\d\S*/);
+    if (!mm) return null;
+    von = c; bis = off + mm.index + mm[0].length - 1;
+  }
+  const weg = st.slice(von, bis + 1).filter(x => x.c && !/\s/.test(x.ch));
+  if (!weg.length || !t.slice(von, bis + 1).trim()) return null;
+  if (mitNext && !/\d/.test(t.slice(von, bis + 1))) return null;   // ohne Hausnummer ist es wohl keine Straße (z. B. nur „Ort,“ und danach anderer Text)
+  // ein Rechteck je Zeile, eng um die Zeichen (nur der Bereich zwischen Grundlinie und Mittellänge,
+  // damit Ober- und Unterlängen der Nachbarzeilen bei engem Zeilenabstand nicht mitgelöscht werden)
+  const rects = [];
+  for (const z of [0, 1]) {
+    const q = weg.filter(x => x.z === z).map(x => x.c);
+    if (!q.length) continue;
+    const f = q[0], last = q[q.length - 1];
+    const size = Math.max(...q.map(x => x.size)), base = q.reduce((a, x) => a + x.base, 0) / q.length;
+    rects.push({ z, rect: [f.x0 + (f.x1 - f.x0) * 0.3, base - size * 0.6, last.x1 - (last.x1 - last.x0) * 0.3, base - size * 0.15] });
+  }
+  const a0 = l.text.indexOf('Anschrift:', m.index), vorn = a0 > 0 ? '… ' : '';   // in der Liste erst ab „Anschrift:“ zeigen
+  const ergebnis = (vorn + l.text.slice(a0, start) + t.slice(0, von).trimEnd() + (bis + 1 < t.length ? ' ' + t.slice(bis + 1).trimStart() : '')).replace(/\s+,/g, ',').trim();
+  return { rects, mitNext, original: vorn + l.text.slice(a0) + (mitNext ? ' ⏎ ' + next.text : ''), result: ergebnis };
+}
+
 export function analyze(mupdf, bytes) {
   const doc = new mupdf.PDFDocument(bytes);
   const n = doc.countPages();
@@ -98,10 +151,12 @@ export function analyze(mupdf, bytes) {
   const addName = nm => { nm = nm.trim(); if (nm && !/Notar/.test(nm) && !names.includes(nm)) names.push(nm); };
 
   let vorher = [];                         // Zeilen seit der letzten Anschrift bzw. dem letzten Eintragsbeginn (seitenübergreifend)
+  const alleZeilen = [];
+  for (let p = 0; p < n; p++) alleZeilen.push(pageLines(doc.loadPage(p)));
   for (let p = 0; p < n; p++) {
     const page = doc.loadPage(p);
-    const lines = pageLines(page);
-    lines.forEach(l => {
+    const lines = alleZeilen[p];
+    lines.forEach((l, li) => {
       if (/^(\d+\.|[a-z]\)|Herrn?\b|Frau\b)/.test(l.text)) vorher = [];   // neuer Eintrag (1. / a) / Herr / Frau)
       vorher.push(l.text); if (vorher.length > 8) vorher.shift();
       l.map.forEach(c => { if (c) { sizes[c.size.toFixed(1)] = (sizes[c.size.toFixed(1)] || 0) + 1; allVotes++; if (c.serif) serifVotes++; } });
@@ -112,20 +167,14 @@ export function analyze(mupdf, bytes) {
       // Anschrift: Ort, Straße[,]
       const m = l.text.match(/(^|\s)Anschrift:\s*/);
       if (m) {
-        const start = m.index + m[0].length;
-        const comma = l.text.indexOf(',', start);
-        if (comma > start && comma < l.text.length - 1) {
-          const trailing = l.text.trimEnd().endsWith(',');
-          const cutFrom = trailing ? comma + 1 : comma;   // bei „…, Straße 12,“ bleibt das Komma nach dem Ort stehen
-          const kept = l.text.slice(0, cutFrom);
-          const quads = l.map.slice(cutFrom).filter(c => c && !/\s/.test(c.c));
-          if (quads.length) {
-            const f = quads[0], z = quads[quads.length - 1];
-            const davor = vorher.slice(0, -1).join(' ') + ' ' + l.text.slice(0, m.index);
-            const firma = firmenHinweis(davor);
-            addresses.push({ page: p, original: l.text, result: kept.trimEnd(), firma,
-              rect: [f.x0 + (f.x1 - f.x0) * 0.3, l.y0 + 1, z.x1 - (z.x1 - z.x0) * 0.3, l.y1 - 1] });
-          }
+        const next = li + 1 < lines.length ? lines[li + 1] : (p + 1 < n && alleZeilen[p + 1][0] ? alleZeilen[p + 1][0] : null);
+        const nextPage = li + 1 < lines.length ? p : p + 1;
+        const k = anschriftKuerzen(l, next, m);
+        if (k) {
+          const davor = vorher.slice(0, -1).join(' ') + ' ' + l.text.slice(0, m.index);
+          const firma = firmenHinweis(davor);
+          addresses.push({ page: p, original: k.original, result: k.result, firma, umbruch: k.mitNext,
+            rects: k.rects.map(r => ({ page: r.z ? nextPage : p, rect: r.rect })) });
         }
       }
       if (m) vorher = [l.text.slice(l.text.indexOf('Anschrift:') + 10)];
@@ -217,7 +266,7 @@ export async function build(mupdf, PDFLib, bytes, info, opts) {
   const doc = new mupdf.PDFDocument(bytes);
   const byPage = {};
   info.sigs.forEach((s, i) => { if (opts.sigs[i].use) (byPage[s.page] = byPage[s.page] || { sigs: [], addr: [] }).sigs.push(s); });
-  info.addresses.forEach((a, i) => { if (opts.addresses[i]) (byPage[a.page] = byPage[a.page] || { sigs: [], addr: [] }).addr.push(a); });
+  info.addresses.forEach((a, i) => { if (opts.addresses[i]) a.rects.forEach(r => (byPage[r.page] = byPage[r.page] || { sigs: [], addr: [] }).addr.push(r.rect)); });
   for (const [p, job] of Object.entries(byPage)) {
     const page = doc.loadPage(+p);
     for (const a of [...page.getAnnotations()]) {   // Kopie: Löschen verändert die Liste
@@ -225,7 +274,7 @@ export async function build(mupdf, PDFLib, bytes, info, opts) {
       if (job.sigs.some(s => s.type === a.getType() && s.rect.every((v, k) => Math.abs(v - b[k]) < 0.5))) page.deleteAnnotation(a);
     }
     if (job.addr.length) {
-      for (const a of job.addr) { const r = page.createAnnotation('Redact'); r.setRect(a.rect); }
+      for (const rect of job.addr) { const r = page.createAnnotation('Redact'); r.setRect(rect); }
       page.applyRedactions(false, 0 /*Bilder behalten*/, 0 /*Linien behalten*/, 0 /*Text entfernen*/);
     }
   }
