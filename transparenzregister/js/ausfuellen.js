@@ -146,7 +146,26 @@ function trAusfuellen() {
     await setze("text", "Ort", ["Ort"], d.ort);
     const staat = kandidaten().filter((e) => bezeichnung(e) === "staat");
     if (staat.length) { const r = await auswaehlen(staat[0], "Deutschland"); log(`Staat: ${r.ok ? "Deutschland" : `bitte von Hand wählen (${r.angebot})`}`, r.ok); }
-    log("Gründungsurkunde (PDF) bitte selbst hochladen.", false);
+    hochladen(d);
+  }
+  // Gründungsurkunde ins Upload-Feld des Registers legen (wie "PDF auswählen")
+  function hochladen(d) {
+    if (!d.pdf) return log("Gründungsurkunde (PDF) bitte selbst hochladen (im Tool war keine PDF der Gründungsurkunde geladen).", false);
+    const ziel = [...document.querySelectorAll("input[type=file]")].find((e) => !e.closest("#tr-ausfuellen"));
+    if (!ziel) return log("Upload-Feld nicht gefunden – Gründungsurkunde bitte selbst hochladen.", false);
+    try {
+      const bin = atob(d.pdf.inhalt);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], d.pdf.name, { type: "application/pdf" }));
+      ziel.files = dt.files;
+      ziel.dispatchEvent(new Event("change", { bubbles: true }));
+      ziel.dispatchEvent(new Event("input", { bubbles: true }));
+      log(`Gründungsurkunde hochgeladen: ${d.pdf.name} – bitte prüfen, ob sie im Register angezeigt wird.`);
+    } catch (err) {
+      log(`Hochladen ging nicht (${err.message}) – bitte selbst hochladen.`, false);
+    }
   }
   async function schritt3(d) {
     protokoll.replaceChildren();
