@@ -40,7 +40,9 @@ export function glaetten(text) {
     .replace(/_x000b_|\v/g, "\n")
     .replace(/([\wäöüß])-\n([a-zäöüß])/g, "$1$2")
     .replace(/[ \t]*\n[ \t]*/g, " ")
-    .replace(/[–—]/g, "-")
+    .replace(/[–—‐‑]/g, "-")
+    // polnische PLZ zusammenziehen: "66 - 400 Gorzów" -> "66-400 Gorzów"
+    .replace(/\b(\d{2}) ?- ?(\d{3})(?= [A-ZÀ-ÖØ-ÞĀ-ž])/g, "$1-$2")
     .replace(/ /g, " ")
     .replace(/\s{2,}/g, " ");
 }
@@ -121,7 +123,9 @@ function anschriftTeilen(s) {
 
 function staatsangehoerigkeit(text) {
   const m = text.match(/\b([a-zäöü][a-zäöü\-]*?)e[rn]?\s+Staatsangehörig(?:e[rn]?|keit)\b/i)
-    || text.match(/Staatsangehörigkeit:?\s+([a-zäöü\-]+)/i);
+    || text.match(/Staatsangehörigkeit:?\s+([a-zäöü\-]+)/i)
+    // nur aus dem Ausweis ablesbar: "polnischen Personalausweis", "ukrainischen Reisepass"
+    || text.match(/\b([a-zäöü][a-zäöü\-]*?)e[nrms]?\s+(?:Personalausweis|Reisepass|Pass|Identitätskarte|Ausweis)/i);
   if (!m) return "";
   const adj = m[1].toLowerCase().replace(/e$/, "");
   return STAATEN[adj] || STAATEN[`${adj}`] || "";
@@ -164,7 +168,7 @@ function nameAusVorlauf(vorlauf) {
 
 function nachlaufLesen(nachlauf) {
   // Geburtsort "in Berlin" überspringen, dann "wohnhaft …" bis zum nächsten Merkmal
-  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend)(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÀ-ÖØ-ÞĀ-ž]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
+  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend):?(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÀ-ÖØ-ÞĀ-ž]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
   if (m) return m[1];
   // ohne "wohnhaft": "…, Lindenallee 7, 15230 Frankfurt (Oder), ausgewiesen …"
   const o = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*((?:[^,;]{2,60},\s*)?(?:\d{5}|(?:PL[-\s]?)?\d{2}-\d{3})\s+[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*)?)/);
