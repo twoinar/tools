@@ -9,8 +9,8 @@ const MONATE = {
 const DATUM = String.raw`\d{1,2}\.\s?\d{1,2}\.\s?\d{4}`;
 const DATUM_LANG = String.raw`\d{1,2}\.\s*[A-Za-zäÄ]+\s+\d{4}`;
 // Ort, auch "Frankfurt (Oder)", "Fürstenwalde/Spree", "Berlin-Mitte"
-const ORT = String.raw`[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*)*?(?:\s?\([^)]{1,20}\))?`;
-const NAME = String.raw`(?:(?:Dr\.|Prof\.)\s*)*[A-ZÄÖÜ][\wäöüßÄÖÜ\-]+(?:\s+(?:von\s+|van\s+|de\s+)?[A-ZÄÖÜ][\wäöüßÄÖÜ\-]+){0,4}?`;
+const ORT = String.raw`[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*(?:\s[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*)*?(?:\s?\([^)]{1,20}\))?`;
+const NAME = String.raw`(?:(?:Dr\.|Prof\.)\s*)*[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž\-]+(?:\s+(?:von\s+|van\s+|de\s+)?[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž\-]+){0,4}?`;
 const BETRAG = String.raw`(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:EUR\b|€|Euro\b)`;
 // gierige Fassung für Namen ohne nachfolgendes Geburtsdatum ("Herr Max Muster übernimmt …")
 const NAME_G = NAME.replace("{0,4}?", "{0,4}");
@@ -30,7 +30,7 @@ const STAATEN = {
   griechisch: "Griechenland", portugiesisch: "Portugal", kroatisch: "Kroatien", litauisch: "Litauen",
   vietnamesisch: "Vietnam", chinesisch: "China", syrisch: "Syrien", indisch: "Indien",
 };
-const LAENDER = ["Polen", "Österreich", "Schweiz", "Niederlande", "Frankreich", "Italien", "Spanien", "Dänemark",
+const LAENDER = ["Republik Polen", "Rzeczpospolita Polska", "Polska", "Polen", "Österreich", "Schweiz", "Niederlande", "Frankreich", "Italien", "Spanien", "Dänemark",
   "Tschechien", "Türkei", "Ukraine", "Belgien", "Luxemburg", "Schweden", "Vereinigtes Königreich", "USA",
   "Vereinigte Staaten", "Ungarn", "Rumänien", "Bulgarien", "Griechenland", "Portugal", "Kroatien", "Litauen"];
 
@@ -95,9 +95,17 @@ function anschriftTeilen(s) {
     a.land = m[3] && LAENDER.includes(m[3].trim()) ? m[3].trim() : "Deutschland";
     return a;
   }
+  // polnische Postleitzahl "66-400 Gorzów Wielkopolski" (auch "PL-66-400", "PL 66-400")
+  m = a.anschrift.match(/(?:PL[-\s]?)?(\d{2}-\d{3})\s+([^,]+?)\s*(?:,|$)/);
+  if (m) {
+    a.plz = m[1];
+    a.wohnort = m[2].replace(/\s*\((?:Republik\s+)?Pol(?:en|ska)\)\s*$/, "").trim();
+    a.land = "Polen";
+    return a;
+  }
   const land = LAENDER.find((l) => new RegExp(`(?:^|,\\s*)${l}$`).test(a.anschrift));
   if (land) {
-    a.land = land;
+    a.land = /Pol/.test(land) ? "Polen" : land === "USA" ? "Vereinigte Staaten" : land;
     const teile = a.anschrift.split(/,\s*/);
     const ortTeil = teile.length >= 2 ? teile[teile.length - 2] : "";
     a.wohnort = ortTeil.replace(/^[\dA-Z]{2,3}[-\s]?\d{3,4}\s+/, "").trim();
@@ -133,7 +141,7 @@ function nameAusVorlauf(vorlauf) {
   // Geburtsname "geb. Muster" / "geborene Muster" am Ende abtrennen
   let geburtsname = "";
   let v = vorlauf.replace(/[,\s]+$/, "");
-  let m = v.match(/,?\s*geb(?:\.|orene?)\s+([A-ZÄÖÜ][\wäöüßÄÖÜ\-]+)$/);
+  let m = v.match(/,?\s*geb(?:\.|orene?)\s+([A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž\-]+)$/);
   if (m) { geburtsname = m[1]; v = v.slice(0, m.index).replace(/[,\s]+$/, ""); }
   // nur den Teil nach der letzten Aufzählungsmarke / dem letzten Satzende nehmen
   const teile = v.split(/(?<=^|[\s:;(])(?:\d{1,2}[.)]|[a-z]\)|-|•)\s+|[;:]\s*|(?<=[a-zäöüß]{4})\.\s+|\b(?:und|sowie|erschien(?:en)?|erschienen heute)\s+/);
@@ -145,7 +153,7 @@ function nameAusVorlauf(vorlauf) {
   // Kommateile: erster Teil mit mindestens zwei Namenswörtern und ohne Beruf
   for (const stueck of rest.split(/\s*,\s*/)) {
     const woerter = stueck.trim().split(/\s+/).filter(Boolean);
-    const namensWoerter = woerter.filter((w) => /^[A-ZÄÖÜ][\wäöüßÄÖÜ\-]*\.?$/.test(w) || TITEL.test(w) || /^(?:von|van|de|zu|med\.|rer\.|nat\.|jur\.)$/.test(w));
+    const namensWoerter = woerter.filter((w) => /^[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž\-]*\.?$/.test(w) || TITEL.test(w) || /^(?:von|van|de|zu|med\.|rer\.|nat\.|jur\.)$/.test(w));
     if (namensWoerter.length !== woerter.length) continue;
     const echte = woerter.filter((w) => !TITEL.test(w) && !/^(?:med|rer|nat|jur)\.$/.test(w) && !/^(?:von|van|de|zu)$/.test(w));
     if (echte.length < 2 || echte.some((w) => KEIN_NAME.test(w))) continue;
@@ -156,10 +164,10 @@ function nameAusVorlauf(vorlauf) {
 
 function nachlaufLesen(nachlauf) {
   // Geburtsort "in Berlin" überspringen, dann "wohnhaft …" bis zum nächsten Merkmal
-  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend)(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÄÖÜ]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
+  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend)(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÀ-ÖØ-ÞĀ-ž]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
   if (m) return m[1];
   // ohne "wohnhaft": "…, Lindenallee 7, 15230 Frankfurt (Oder), ausgewiesen …"
-  const o = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*((?:[^,;]{2,60},\s*)?\d{5}\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*)?)/);
+  const o = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*((?:[^,;]{2,60},\s*)?(?:\d{5}|(?:PL[-\s]?)?\d{2}-\d{3})\s+[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*)?)/);
   return o ? o[1] : "";
 }
 
@@ -199,7 +207,7 @@ function firmaBereinigen(s) {
 
 function gesellschaftLesen(t, d) {
   let m;
-  const FIRMA = String.raw`([A-ZÄÖÜ0-9][\wäöüßÄÖÜ&+.\-' ]{0,80}?\s?(?:GmbH|UG\s*\(haftungsbeschränkt\)|Gesellschaft mit beschränkter Haftung))`;
+  const FIRMA = String.raw`([A-ZÀ-ÖØ-ÞĀ-ž0-9][\wÀ-ÖØ-öø-ÿĀ-ž&+.\-' ]{0,80}?\s?(?:GmbH|UG\s*\(haftungsbeschränkt\)|Gesellschaft mit beschränkter Haftung))`;
   if ((m = t.match(new RegExp(`Die Firma der Gesellschaft lautet:?\\s*[„"]?${FIRMA}`)))
     || (m = t.match(new RegExp(`unter der Firma\\s*[„"]?${FIRMA}`)))
     || (m = t.match(new RegExp(`(?:Neueintragung|Ersteintragung|Betreff:?)\\s*:?\\s*${FIRMA}`)))) {
@@ -230,7 +238,7 @@ function registerLesen(t, d) {
 
 function anschriftLesen(t, d) {
   // auch "PLZ Ort, Straße Nr." (Straße hinter dem Ort)
-  const m = t.match(/Geschäftsanschrift(?: der Gesellschaft)?(?: lautet| ist| befindet sich)?(?: weiterhin| unverändert| nunmehr)?:?\s*(?:in\s+)?([^;]*?\d{5}\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s*,\s*[A-ZÄÖÜ][^,;]{1,50}?\s\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?(?=[\s.,;]|$))?)/);
+  const m = t.match(/Geschäftsanschrift(?: der Gesellschaft)?(?: lautet| ist| befindet sich)?(?: weiterhin| unverändert| nunmehr)?:?\s*(?:in\s+)?([^;]*?\d{5}\s+[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s*,\s*[A-ZÀ-ÖØ-ÞĀ-ž][^,;]{1,50}?\s\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?(?=[\s.,;]|$))?)/);
   if (m) d.geschaeftsanschrift = m[1].trim();
 }
 
@@ -246,7 +254,7 @@ function uebernahmeAbschnitt(t) {
   const start = t.search(/Stammkapital[^.]{0,60}?beträgt/);
   if (start < 0) return { text: "", start: 0 };
   let rest = t.slice(start);
-  const ende = rest.slice(40).search(/(?:§\s*\d+\s+(?!Abs)[A-ZÄÖÜ][a-zäöü]+(?!\s+(?:BGB|GmbHG))|\s\d\.\s+(?:Zum|Zur|Zu|Die Gesellschaft|Der Geschäftsführer)|Zu[mr]? (?:ersten )?Geschäftsführer)/);
+  const ende = rest.slice(40).search(/(?:§\s*\d+\s+(?!Abs)[A-ZÀ-ÖØ-ÞĀ-ž][a-zäöü]+(?!\s+(?:BGB|GmbHG))|\s\d\.\s+(?:Zum|Zur|Zu|Die Gesellschaft|Der Geschäftsführer)|Zu[mr]? (?:ersten )?Geschäftsführer)/);
   if (ende >= 0) rest = rest.slice(0, ende + 40);
   return { text: rest.slice(0, 4000), start };
 }
@@ -277,7 +285,7 @@ export function anteileLesen(t, personen, firmaEigen) {
   for (const m of text.matchAll(new RegExp(String.raw`(?:^|[\s,;:(\-])(Herrn?|Frau)\s+(${NAME_G})(?=[\s,]|$)`, "g"))) {
     anker.push({ pos: m.index, ende: m.index + m[0].length, art: "person", anrede: m[1], name: m[2] });
   }
-  const JUR = new RegExp(String.raw`(?:die|der|das)\s+([A-ZÄÖÜ0-9][\wäöüßÄÖÜ&+.\-' ]{1,70}?\s?${RECHTSFORM})(?=[\s,;.]|$)`, "g");
+  const JUR = new RegExp(String.raw`(?:die|der|das)\s+([A-ZÀ-ÖØ-ÞĀ-ž0-9][\wÀ-ÖØ-öø-ÿĀ-ž&+.\-' ]{1,70}?\s?${RECHTSFORM})(?=[\s,;.]|$)`, "g");
   for (const m of text.matchAll(JUR)) {
     const name = m[1].trim();
     if (firmaEigen && name.toLowerCase() === firmaEigen.toLowerCase()) continue;
@@ -317,7 +325,7 @@ export function anteileLesen(t, personen, firmaEigen) {
 
 export function geschaeftsfuehrerLesen(t, personen) {
   const gf = [];
-  const saetze = t.split(/(?<!\b(?:geb|Dr|Prof|Nr|Abs|Str|bzw|vgl|ca|St|i\.W|u))\.\s+(?=[A-ZÄÖÜ§0-9])/);
+  const saetze = t.split(/(?<!\b(?:geb|Dr|Prof|Nr|Abs|Str|bzw|vgl|ca|St|i\.W|u))\.\s+(?=[A-ZÀ-ÖØ-ÞĀ-ž§0-9])/);
   for (const s of saetze) {
     if (!/Geschäftsführer(?:in|innen|n)?\b/.test(s) || !/bestellt|Bestellung/.test(s)) continue;
     if (/abberufen|nicht mehr/.test(s)) continue;
@@ -367,7 +375,7 @@ export function berechtigteErmitteln(d) {
 export function anschriftZerlegen(s) {
   const a = { strasse: "", hausnummer: "", plz: "", ort: "" };
   const t = String(s || "").replace(/\s+/g, " ").trim();
-  const n = t.match(/(\d{5})\s+([^,;]+?)\s*(?:,|$)/);
+  const n = t.match(/(?:PL[-\s]?)?(\d{5}|\d{2}-\d{3})\s+([^,;]+?)\s*(?:,|$)/);
   if (!n) return a;
   [, a.plz, a.ort] = n;
   // Teil vor der PLZ: letztes Komma-Stück ist Straße + Hausnummer ("c/o …, Lindenallee 7a")
