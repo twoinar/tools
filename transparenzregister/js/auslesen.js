@@ -64,7 +64,7 @@ export function euro(s) {
 export function nameTeilen(name) {
   const teile = name.replace(/\s+/g, " ").trim().split(" ");
   const titel = [];
-  while (teile.length > 1 && /^(?:Dr|Prof)\./.test(teile[0])) titel.push(teile.shift());
+  while (teile.length > 1 && /^(?:Dr|Prof|Dipl|Ing|Mag)\./.test(teile[0])) titel.push(teile.shift());
   if (teile.length < 2) return { titel: titel.join(" "), vorname: "", nachname: teile.join(" ") };
   // "von", "van", "de" gehören zum Nachnamen
   let i = teile.length - 1;
@@ -84,15 +84,6 @@ export function dokumentArt(roh) {
   if (/Eintragungsnachricht|Eintragungsmitteilung|wurde .{0,40}eingetragen|Handelsregister B des Amtsgerichts|Aktueller Ausdruck|Chronologischer Ausdruck/i.test(t)) return "eintragung";
   return "sonstiges";
 }
-
-// Natürliche Personen mit Geburtsdatum: "Herr Dr. Max Muster [geb. X], geboren am 01.02.1980, wohnhaft …"
-const PERSON = new RegExp(
-  String.raw`(Herrn?|Frau)\s+(${NAME})` +
-  String.raw`(?:,?\s*geb(?:\.|oren)\s+([A-ZÄÖÜ][\wäöüßÄÖÜ\-]+)(?=\s*,))?` +
-  String.raw`\s*,?\s*geb(?:\.|oren)(?:\s+am)?\s+(${DATUM}|${DATUM_LANG})` +
-  String.raw`(?:\s*,?\s*(?:wohnhaft|wh\.)(?:\s+in)?\s+([^;]{2,140}?))?(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|ausgewiesen|dem Notar|von Person|hier handelnd|handelnd)|[;.]\s|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s*-\s|,\s*bestellt|\s+bestellt))`,
-  "g",
-);
 
 function anschriftTeilen(s) {
   const a = { anschrift: (s || "").replace(/[,\s]+$/, "").trim(), wohnort: "", plz: "", land: "" };
@@ -128,23 +119,73 @@ function staatsangehoerigkeit(text) {
   return STAATEN[adj] || STAATEN[`${adj}`] || "";
 }
 
+// Personen über das Geburtsdatum finden (robust gegen Beruf, Titel, fehlendes Herr/Frau, Geburtsort)
+const GEB = new RegExp(
+  String.raw`(?:geb(?:\.|oren|orene?)?(?:\s+am)?|\*)\s*(${DATUM}|${DATUM_LANG})`,
+  "g",
+);
+// Wörter, die nicht zum Namen gehören (Berufe, Füllwörter)
+const KEIN_NAME = /^(?:Kaufmann|Kauffrau|Rentner(?:in)?|Pensionär(?:in)?|Angestellte[rn]?|Geschäftsführer(?:in)?|Unternehmer(?:in)?|Ingenieur(?:in)?|Rechtsanwalt|Rechtsanwältin|Steuerberater(?:in)?|Arzt|Ärztin|Beamte[rn]?|Beamtin|Selbständige[rn]?|Selbstständige[rn]?|Hausfrau|Hausmann|Student(?:in)?|Landwirt(?:in)?|Handwerker(?:in)?|Diplom[\w\-]*|Dipl\.[\w\-.]*|Verkäufer(?:in)?|Informatiker(?:in)?|Lehrer(?:in)?|Notar(?:in)?|Bankkaufmann|Bankkauffrau|Industriekaufmann|Industriekauffrau|Polizeibeamte[rn]?|Soldat(?:in)?|Berater(?:in)?|Makler(?:in)?|Architekt(?:in)?|Ehefrau|Ehemann|Witwe[rn]?|Erschienene[rn]?|Beteiligte[rn]?)$/;
+
+const TITEL = /^(?:Dr\.|Prof\.|Dipl\.(?:-[\wäöü]+\.?)*|Ing\.|Mag\.|M\.A\.|B\.A\.)$/;
+
+function nameAusVorlauf(vorlauf) {
+  // Geburtsname "geb. Muster" / "geborene Muster" am Ende abtrennen
+  let geburtsname = "";
+  let v = vorlauf.replace(/[,\s]+$/, "");
+  let m = v.match(/,?\s*geb(?:\.|orene?)\s+([A-ZÄÖÜ][\wäöüßÄÖÜ\-]+)$/);
+  if (m) { geburtsname = m[1]; v = v.slice(0, m.index).replace(/[,\s]+$/, ""); }
+  // nur den Teil nach der letzten Aufzählungsmarke / dem letzten Satzende nehmen
+  const teile = v.split(/(?<=^|[\s:;(])(?:\d{1,2}[.)]|[a-z]\)|-|•)\s+|[;:]\s*|(?<=[a-zäöüß]{4})\.\s+|\b(?:und|sowie|erschien(?:en)?|erschienen heute)\s+/);
+  let rest = teile[teile.length - 1] || "";
+  // "Herr/Frau" bevorzugen
+  const hf = rest.match(/(Herrn?|Frau)\s+(.*)$/);
+  let anrede = "";
+  if (hf) { anrede = hf[1].startsWith("Herr") ? "Herr" : "Frau"; rest = hf[2]; }
+  // Kommateile: erster Teil mit mindestens zwei Namenswörtern und ohne Beruf
+  for (const stueck of rest.split(/\s*,\s*/)) {
+    const woerter = stueck.trim().split(/\s+/).filter(Boolean);
+    const namensWoerter = woerter.filter((w) => /^[A-ZÄÖÜ][\wäöüßÄÖÜ\-]*\.?$/.test(w) || TITEL.test(w) || /^(?:von|van|de|zu|med\.|rer\.|nat\.|jur\.)$/.test(w));
+    if (namensWoerter.length !== woerter.length) continue;
+    const echte = woerter.filter((w) => !TITEL.test(w) && !/^(?:med|rer|nat|jur)\.$/.test(w) && !/^(?:von|van|de|zu)$/.test(w));
+    if (echte.length < 2 || echte.some((w) => KEIN_NAME.test(w))) continue;
+    return { anrede, name: woerter.join(" ").replace(/\b(?:med|rer|nat|jur)\.\s*/g, ""), geburtsname };
+  }
+  return null;
+}
+
+function nachlaufLesen(nachlauf) {
+  // Geburtsort "in Berlin" überspringen, dann "wohnhaft …" bis zum nächsten Merkmal
+  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend)(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÄÖÜ]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
+  if (m) return m[1];
+  // ohne "wohnhaft": "…, Lindenallee 7, 15230 Frankfurt (Oder), ausgewiesen …"
+  const o = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*((?:[^,;]{2,60},\s*)?\d{5}\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*)?)/);
+  return o ? o[1] : "";
+}
+
 export function personenFinden(t) {
   const liste = [];
-  for (const m of t.matchAll(PERSON)) {
-    const n = nameTeilen(m[2]);
-    const a = anschriftTeilen(m[5]);
-    const nachher = t.slice(m.index + m[0].length, m.index + m[0].length + 120);
+  let grenze = 0;
+  for (const g of t.matchAll(GEB)) {
+    const anfang = Math.max(grenze, g.index - 220);
+    const vorlauf = t.slice(anfang, g.index);
+    grenze = g.index + g[0].length;
+    const n = nameAusVorlauf(vorlauf);
+    if (!n) continue;
+    const nachlauf = t.slice(grenze, grenze + 260);
+    let roh = nachlaufLesen(nachlauf);
+    // "wohnhaft ebenda / daselbst / ebendort" = Anschrift der zuvor genannten Person
+    if (/^(?:ebenda|ebendort|daselbst|dto\.?|ebenso)\b/i.test(roh.trim()) && liste.length) roh = liste[liste.length - 1].anschrift || liste[liste.length - 1].wohnort;
+    const a = anschriftTeilen(roh);
     const p = {
-      anrede: m[1].startsWith("Herr") ? "Herr" : "Frau",
-      ...n, geburtsname: m[3] || "", geburtsdatum: datumIso(m[4]),
+      anrede: n.anrede, ...nameTeilen(n.name), geburtsname: n.geburtsname, geburtsdatum: datumIso(g[1]),
       wohnort: a.wohnort, plz: a.plz, anschrift: a.anschrift, wohnsitzland: a.land,
-      staatsangehoerigkeit: staatsangehoerigkeit(nachher.split(/\b(?:Herrn?|Frau)\s/)[0]),
-      stelle: m.index,
+      staatsangehoerigkeit: staatsangehoerigkeit(nachlauf.split(/\b(?:Herrn?|Frau)\s|\s\d{1,2}\.\s/)[0]),
+      stelle: g.index,
     };
     const alt = liste.find((x) => schluessel(x) === schluessel(p));
     if (alt) {
-      // vollständigere Angaben behalten
-      for (const k of ["geburtsname", "wohnort", "plz", "anschrift", "wohnsitzland", "staatsangehoerigkeit", "titel"]) {
+      for (const k of ["geburtsname", "wohnort", "plz", "anschrift", "wohnsitzland", "staatsangehoerigkeit", "titel", "anrede"]) {
         if (!alt[k] || (k === "anschrift" && p[k].length > alt[k].length)) alt[k] = p[k] || alt[k];
       }
     } else liste.push(p);
@@ -242,6 +283,14 @@ export function anteileLesen(t, personen, firmaEigen) {
     if (/^(?:Gesellschaft|Einlagen?|Stammkapital)\b/.test(name)) continue;
     anker.push({ pos: m.index, ende: m.index + m[0].length, art: "gesellschaft", name });
   }
+  // bekannte Personen auch ohne "Herr/Frau" ("a) Max Muster übernimmt …")
+  for (const p of personen) {
+    const voll = `${p.vorname} ${p.nachname}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const m of text.matchAll(new RegExp(`(?:^|[\\s,;:(\\-])((?:(?:Dr|Prof|Dipl)\\.\\S*\\s+)*${voll})(?=[\\s,]|$)`, "g"))) {
+      if (anker.some((a) => m.index + 1 >= a.pos && m.index < a.ende)) continue;
+      anker.push({ pos: m.index, ende: m.index + m[0].length, art: "person", anrede: p.anrede || "", name: `${p.vorname} ${p.nachname}` });
+    }
+  }
   anker.sort((a, b) => a.pos - b.pos);
   const ergebnis = [];
   anker.forEach((a, i) => {
@@ -253,7 +302,7 @@ export function anteileLesen(t, personen, firmaEigen) {
       const n = nameTeilen(a.name);
       const bekannt = personen.find((p) => p.nachname === n.nachname && (!n.vorname || p.vorname.endsWith(n.vorname.split(" ").pop())))
         || personen.find((p) => p.nachname === n.nachname);
-      eintrag = bekannt ? { art: "person", person: bekannt } : { art: "person", person: { anrede: a.anrede.startsWith("Herr") ? "Herr" : "Frau", ...n } };
+      eintrag = bekannt ? { art: "person", person: bekannt } : { art: "person", person: { anrede: a.anrede.startsWith("Herr") ? "Herr" : a.anrede ? "Frau" : "", ...n } };
       eintrag.name = `${eintrag.person.titel ? eintrag.person.titel + " " : ""}${eintrag.person.vorname} ${eintrag.person.nachname}`.trim();
     } else {
       eintrag = { art: "gesellschaft", name: a.name };
@@ -277,6 +326,10 @@ export function geschaeftsfuehrerLesen(t, personen) {
       const p = imSatz.find((x) => x.nachname === n.nachname) || personen.find((x) => x.nachname === n.nachname)
         || { anrede: m[1].startsWith("Herr") ? "Herr" : "Frau", ...n };
       if (!gf.some((x) => schluessel(x) === schluessel(p))) gf.push(p);
+    }
+    // bekannte Personen auch ohne "Herr/Frau" ("Zum Geschäftsführer wird Max Muster bestellt")
+    for (const p of personen) {
+      if (p.vorname && s.includes(`${p.vorname} ${p.nachname}`) && !gf.some((x) => schluessel(x) === schluessel(p))) gf.push(p);
     }
   }
   return gf;
@@ -353,6 +406,12 @@ export function auslesen(dokumente) {
     if (p) for (const k of Object.keys(p)) if (!g[k] && p[k]) g[k] = p[k];
   }
   const { wb, hinweise } = berechtigteErmitteln(d);
+  // fehlende Angaben der Berechtigten aus den erkannten Personen ergänzen (gleicher Name)
+  for (const b of wb) {
+    const p = d.personen.find((x) => schluessel(x) === schluessel(b))
+      || d.personen.find((x) => x.nachname === b.nachname && (!b.vorname || x.vorname.split(" ")[0] === b.vorname.split(" ")[0]));
+    if (p) for (const k of ["anrede", "titel", "vorname", "geburtsname", "geburtsdatum", "wohnort", "plz", "anschrift", "wohnsitzland", "staatsangehoerigkeit"]) if (!b[k] && p[k]) b[k] = p[k];
+  }
   d.berechtigte = wb;
   d.hinweise = hinweise;
   if (!d.anteile.length) d.hinweise.push("Keine Übernahme von Geschäftsanteilen erkannt. Bitte die Gründungsurkunde laden oder die Gesellschafter von Hand eintragen.");
