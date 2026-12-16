@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><body>
+<script>
+class MatSelect extends HTMLElement{connectedCallback(){this.innerHTML='<div class="mat-mdc-select-trigger">–</div>';this.vals=[];this.addEventListener('click',()=>{const c=document.querySelector('.cdk-overlay-container');c.innerHTML='';for(const o of this.getAttribute('optionen').split('|')){const m=document.createElement('mat-option');m.textContent=' '+o+' ';m.onclick=()=>{this.vals.push(o);this.querySelector('.mat-mdc-select-trigger').textContent=this.vals.join(', ');if(!this.hasAttribute('multiple'))c.innerHTML='';};c.append(m);}});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelector('.cdk-overlay-container').innerHTML='';});}}
+customElements.define('mat-select',MatSelect);
+function ff(label,inner){return `<mat-form-field style="display:block;margin:4px"><mat-label>${label}</mat-label>${inner}</mat-form-field>`;}
+const O_STAAT='Afghanistan|Deutschland|Polen|Österreich';
+document.body.innerHTML = `<h2>Angaben zur Rechtseinheit</h2>`+
+ff('Staat des Sitzes',`<mat-select optionen="${O_STAAT}"></mat-select>`)+ff('Sitz','<input>')+
+ff('Rechtsform',`<mat-select optionen="Aktiengesellschaft (AG)|Gesellschaft mit beschränkter Haftung (GmbH)|Unternehmergesellschaft (haftungsbeschränkt)"></mat-select>`)+
+ff('Offizieller Name der Rechtseinheit','<input>')+ff('Straße','<input>')+ff('Hausnummer','<input>')+ff('Postleitzahl','<input>')+ff('Ort','<input>')+ff('Staat',`<mat-select optionen="${O_STAAT}"></mat-select>`)+
+`<hr>`+ff('Datum (von)','<input>')+'<input type=radio name=a value=TATSAECHLICH><input type=radio name=a value=FIKTIV>'+
+`<hr>`+ff('Titel (optional)',`<mat-select optionen="Dr.|Prof.|Prof. Dr."></mat-select>`)+ff('Alle Vornamen','<input>')+ff('Nachname','<input>')+ff('Geburtsdatum','<input>')+ff('Ort des Hauptwohnsitzes (KEINE PLZ und Straße angeben)','<input>')+ff('Wohnsitzland',`<mat-select optionen="${O_STAAT}"></mat-select>`)+ff('Staatsangehörigkeit von (alle Staatsangehörigkeiten angeben)',`<mat-select multiple optionen="${O_STAAT}"></mat-select>`)+ff('Art',`<mat-select optionen="Halten von Kapitalanteilen|Kontrolle von Stimmrechten|Kontrolle auf sonstige Weise"></mat-select>`)+ff('Umfang in Prozent (Die zweite Nachkommastelle ist aufzurunden.)','<input type=number>')+'<textarea></textarea><div class="cdk-overlay-container"></div>';
+</script>

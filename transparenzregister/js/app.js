@@ -1,11 +1,12 @@
 // Oberfläche „Transparenzregister nach GmbH-Gründung“. Liest die Dateien im Browser, nichts verlässt den PC.
 import * as pdfjs from "../vendor/pdf.min.mjs";
-import { auslesen, dokumentArt, berechtigteErmitteln, zahlText, euro } from "./auslesen.js";
+import { auslesen, dokumentArt, berechtigteErmitteln, zahlText, euro, anschriftZerlegen } from "./auslesen.js";
+import { ausfuellenUrl } from "./ausfuellen.js";
 import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.1";
+const VERSION = "1.2";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null, bearbeitet: false };
 
@@ -142,7 +143,7 @@ function anzeigen() {
   for (const i of document.querySelectorAll("[data-feld]")) {
     const f = i.dataset.feld;
     i.value = d[f] ?? "";
-    const optional = f === "registernummer" || f === "uvz";
+    const optional = ["registernummer", "uvz", "registergericht", "registerart"].includes(f);
     i.classList.toggle("leer", !i.value.trim() && !optional);
     i.oninput = () => { d[f] = i.value; i.classList.toggle("leer", !i.value.trim() && !optional); geaendert(); };
   }
@@ -158,7 +159,7 @@ function anzeigen() {
 function prozenteNeu() {
   const d = zustand.d;
   const kap = d.stammkapital || d.anteile.reduce((s, a) => s + (Number(a.betrag) || 0), 0);
-  for (const a of d.anteile) a.prozent = kap ? Math.round(((Number(a.betrag) || 0) / kap) * 10000) / 100 : 0;
+  for (const a of d.anteile) a.prozent = kap ? Math.ceil(((Number(a.betrag) || 0) / kap) * 10000 - 1e-9) / 100 : 0;
   for (const z of document.querySelectorAll("#anteile tbody tr")) {
     const a = d.anteile[z.dataset.i];
     if (a) z.querySelector(".prozent").textContent = `${zahlText(a.prozent)} %`;
@@ -257,36 +258,82 @@ function prozent(v) {
   return v === "" || v == null ? "" : zahlText(v);
 }
 
+function fiktivMitteilung(d) {
+  return d.berechtigte.length > 0 && d.berechtigte.every((b) => b.art === "fiktiv");
+}
+
 function datenblatt() {
   const d = zustand.d;
-  const teile = [zeilen("Angaben zur Gesellschaft (mitteilungspflichtige Vereinigung)", [
-    ["Rechtsform", d.rechtsform],
-    ["Name / Firma", d.firma],
+  const adr = anschriftZerlegen(d.geschaeftsanschrift);
+  const teile = [zeilen("Schritt 1 – Angaben zur Rechtseinheit", [
+    ["Staat des Sitzes", "Deutschland"],
     ["Sitz", d.sitz],
-    ["Registerart", d.registerart],
-    ["Registergericht", d.registergericht ? `Amtsgericht ${d.registergericht}` : ""],
-    ["Registernummer", d.registernummer],
-    ["Inländische Geschäftsanschrift", d.geschaeftsanschrift, true],
+    ["Rechtsform", d.rechtsform],
+    ["Offizieller Name der Rechtseinheit", d.firma],
+    ["Straße", adr.strasse],
+    ["Hausnummer", adr.hausnummer],
+    ["Postleitzahl", adr.plz],
+    ["Ort", adr.ort],
+    ["Staat", "Deutschland"],
+    ["Registergericht", d.registergericht ? `Amtsgericht ${d.registergericht}` : "", true],
+    ["Registernummer", d.registernummer ? `${d.registerart} ${d.registernummer}` : "", true],
+  ]), zeilen("Schritt 3 – Zeitraum und Art", [
+    ["Datum (von)", datumDeutsch(d.ab)],
+    ["Art der wirtschaftlich Berechtigten", fiktivMitteilung(d) ? "Fiktiv wirtschaftlich Berechtigte" : "Tatsächlich wirtschaftlich Berechtigte"],
   ])];
   d.berechtigte.forEach((b, i) => {
     const fiktiv = b.art === "fiktiv";
-    teile.push(zeilen(`Wirtschaftlich Berechtigter ${i + 1}: ${[b.vorname, b.nachname].filter(Boolean).join(" ")}`, [
-      ["Vorname(n)", b.vorname],
-      ["Nachname", b.nachname],
+    teile.push(zeilen(`Schritt 4 – Wirtschaftlich Berechtigter ${i + 1}: ${[b.vorname, b.nachname].filter(Boolean).join(" ")}`, [
       ["Titel", b.titel, true],
+      ["Alle Vornamen", b.vorname],
+      ["Nachname", b.nachname],
       ["Geburtsdatum", datumDeutsch(b.geburtsdatum)],
-      ["Wohnort", b.wohnort],
+      ["Ort des Hauptwohnsitzes", b.wohnort],
       ["Wohnsitzland", b.wohnsitzland],
       ["Staatsangehörigkeit", b.staatsangehoerigkeit],
-      ["Art des wirtschaftlichen Interesses", ARTEN[b.art] || b.art],
+      ["Art", ARTEN[b.art] || b.art],
       ["Beteiligung", fiktiv ? "" : (b.unmittelbar === false ? "mittelbar" : "unmittelbar"), fiktiv],
-      ["Höhe der Kapitalanteile in %", fiktiv ? "" : prozent(b.kapital), true],
-      ["Höhe der Stimmrechte in %", fiktiv ? "" : prozent(b.stimmrechte), true],
+      ["Umfang in Prozent", fiktiv ? "" : prozent(umfang(b)), true],
       ["Erläuterung", b.sonstiges, true],
     ]));
   });
   const kopf = el("p", { class: "nur-druck", text: `Transparenzregister – Datenblatt ${d.firma || ""}${d.uvz ? ` (Gründung UVZ ${d.uvz})` : ""}, erstellt ${new Date().toLocaleDateString("de-DE")}` });
   $("#datenblatt").replaceChildren(kopf, ...teile);
+}
+
+function umfang(b) {
+  if (b.art === "stimmrechte") return b.stimmrechte;
+  return b.kapital !== "" && b.kapital != null ? b.kapital : b.stimmrechte;
+}
+
+// Daten für das Lesezeichen „TR ausfüllen“ (Zwischenablage)
+const ART_WAHL = {
+  anteile: ["Kapitalanteile", "Kapitalanteil", "Anteil"],
+  stimmrechte: ["Stimmrechte", "Stimmrecht"],
+  sonstig: ["Kontrolle auf sonstige Weise", "sonstige Weise", "sonstig", "Kontrolle"],
+  fiktiv: ["Geschäftsführer", "gesetzlicher Vertreter", "Vertreter"],
+};
+async function fuerLesezeichen() {
+  const d = zustand.d;
+  const adr = anschriftZerlegen(d.geschaeftsanschrift);
+  const ug = /Unternehmergesellschaft|UG/.test(d.rechtsform + d.firma);
+  const daten = {
+    marke: "TR-AUSFUELLEN-1", firma: d.firma, sitz: d.sitz, rechtsform: d.rechtsform,
+    rechtsformWahl: ug ? ["Unternehmergesellschaft", "UG"] : ["Gesellschaft mit beschränkter Haftung", "GmbH"],
+    ...adr, ab: datumDeutsch(d.ab), fiktiv: fiktivMitteilung(d),
+    personen: d.berechtigte.map((b) => ({
+      titel: b.titel, vorname: b.vorname, nachname: b.nachname, geburtsdatum: datumDeutsch(b.geburtsdatum),
+      wohnort: b.wohnort, wohnsitzland: b.wohnsitzland, staatsangehoerigkeit: b.staatsangehoerigkeit,
+      artWahl: ART_WAHL[b.art] || [], artText: ARTEN[b.art] || "", umfang: b.art === "fiktiv" ? "" : umfang(b),
+      erlaeuterung: b.sonstiges || "",
+    })),
+  };
+  const text = JSON.stringify(daten);
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = el("textarea", {}, text); document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+  }
+  meldung("Daten kopiert. Jetzt im Transparenzregister auf das Lesezeichen „TR ausfüllen“ klicken.", "erfolg");
+  $("#meldung").scrollIntoView({ block: "center" });
 }
 
 function fehlende() {
@@ -342,6 +389,10 @@ function start() {
   $("#wb-neu").onclick = () => { zustand.d.berechtigte.push(leererBerechtigter()); berechtigteZeigen(); geaendert(); };
   $("#speichern").onclick = speichern;
   $("#drucken").onclick = () => window.print();
+  $("#lz-daten").onclick = fuerLesezeichen;
+  const af = $("#lesezeichen-ausfuellen");
+  af.href = ausfuellenUrl();
+  af.addEventListener("click", (e) => { e.preventDefault(); meldung("Bitte den Knopf in die Lesezeichenleiste ziehen, nicht anklicken.", "warnung"); });
   const lz = $("#lesezeichen");
   lz.href = lesezeichenUrl();
   lz.addEventListener("click", (e) => { e.preventDefault(); meldung("Bitte den Knopf in die Lesezeichenleiste ziehen, nicht anklicken.", "warnung"); });

@@ -46,6 +46,7 @@
           <label>Registerart <input data-feld="registerart"></label>
           <label>Registernummer <input data-feld="registernummer" placeholder="nach Eintragung"></label>
           <label>UVZ-Nr. Gründung <input data-feld="uvz"></label>
+          <label>Wirtschaftlich berechtigt seit <input data-feld="ab" type="date"></label>
         </div>
       </fieldset>
 
@@ -69,24 +70,31 @@
 
     <section>
       <h2>3. Datenblatt für das Transparenzregister</h2>
-      <p class="hilfe kein-druck">Auf <a href="https://www.transparenzregister.de/" target="_blank" rel="noopener">transparenzregister.de</a> anmelden, „Mitteilung“ öffnen und Feld für Feld übernehmen: Knopf „Kopieren“ anklicken, im Register mit Strg+V einfügen.</p>
+      <p class="hilfe kein-druck">Schnellster Weg: „Für das Lesezeichen kopieren“ klicken, auf <a href="https://www.transparenzregister.de/" target="_blank" rel="noopener">transparenzregister.de</a> die Mitteilung öffnen und das Lesezeichen „TR ausfüllen“ anklicken – es zeigt je Schritt einen Knopf. Ohne Lesezeichen: hier „Kopieren“ anklicken, im Register mit Strg+V einfügen. Die Mitteilung geht schon für die GmbH in Gründung.</p>
       <div id="datenblatt"></div>
       <div class="zeile kein-druck">
-        <button type="button" class="haupt" id="speichern">Speichern (zum Fortsetzen nach der Eintragung)</button>
+        <button type="button" class="haupt" id="lz-daten">Für das Lesezeichen „TR ausfüllen“ kopieren</button>
+        <button type="button" id="speichern">Speichern (zum Fortsetzen)</button>
         <button type="button" id="drucken">Drucken / als PDF für die Akte</button>
       </div>
     </section>
   </div>
 
   <section class="kein-druck">
-    <h2>Lesezeichen „Formular-Felder auslesen“</h2>
-    <p class="hilfe">Damit das Formular später automatisch ausgefüllt werden kann, braucht Claude einmal die Liste der Formularfelder. Dieses Lesezeichen liest nur die <strong>Bezeichnungen</strong> der Felder, keine Eingaben:</p>
+    <h2>Lesezeichen für das Transparenzregister</h2>
+    <p class="hilfe">Einmalig: die Knöpfe mit der Maus in die Lesezeichenleiste ziehen (Leiste einblenden: Strg+Umschalt+B).</p>
+    <p><a id="lesezeichen-ausfuellen" class="knopf lesezeichen" href="#">TR ausfüllen</a></p>
     <ol class="hilfe">
-      <li>Den Knopf unten mit der Maus in die Lesezeichenleiste ziehen (Leiste einblenden: Strg+Umschalt+B).</li>
-      <li>Im Transparenzregister die <strong>leere</strong> Mitteilung öffnen.</li>
-      <li>Auf das Lesezeichen klicken, im Fenster „Kopieren“ wählen und den Text an Claude schicken. Bei mehreren Formularseiten auf jeder Seite wiederholen.</li>
+      <li>Oben „Für das Lesezeichen kopieren“ klicken.</li>
+      <li>Im Transparenzregister „Mitteilung abgeben“ öffnen und auf „TR ausfüllen“ klicken. Beim ersten Mal fragt der Browser, ob die Seite die Zwischenablage lesen darf – „Zulassen“.</li>
+      <li>Unten rechts erscheint ein Fenster mit Knöpfen für Schritt 1, Schritt 3 und jede Person in Schritt 4. Auf jedem Schritt den passenden Knopf drücken, Ergebnis prüfen, im Register „Weiter“. Schritt 2, den PDF-Upload und das Absenden erledigen Sie selbst.</li>
+      <li>Was das Lesezeichen nicht findet, steht rot im Fenster – dann von Hand eintragen (Werte stehen im Datenblatt oben).</li>
     </ol>
-    <p><a id="lesezeichen" class="knopf lesezeichen" href="#">TR Felder auslesen</a></p>
+    <details>
+      <summary>Fehlersuche: Formular-Felder auslesen</summary>
+      <p class="hilfe">Ändert das Register sein Formular, braucht Claude die neue Feldliste. Dieses Lesezeichen liest nur die <strong>Bezeichnungen</strong> der Felder, keine Eingaben: auf der leeren Seite anklicken, „Kopieren“, an Claude schicken.</p>
+      <p><a id="lesezeichen" class="knopf lesezeichen" href="#">TR Felder auslesen</a></p>
+    </details>
   </section>
 </main>
 </body>
