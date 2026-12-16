@@ -10,6 +10,7 @@ on:
       - "lageplan/**"
       - "scheidungsfolgen/**"
       - "abschrift/**"
+      - "transparenzregister/**"
       - "werkzeuge/intern-tools.json"
       - "werkzeuge/intern-tools.py"
       - ".github/workflows/intern-tools.yml"
