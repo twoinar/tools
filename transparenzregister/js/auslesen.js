@@ -341,7 +341,7 @@ export function berechtigteErmitteln(d) {
   const kap = d.stammkapital || d.anteile.reduce((s, a) => s + a.betrag, 0);
   const wb = [];
   for (const a of d.anteile) {
-    a.prozent = kap ? Math.round((a.betrag / kap) * 10000) / 100 : 0;
+    a.prozent = kap ? Math.ceil((a.betrag / kap) * 10000 - 1e-9) / 100 : 0; // zweite Nachkommastelle aufrunden (Vorgabe Register)
     if (a.prozent > 25 && a.art === "person") {
       wb.push({ ...a.person, art: "anteile", unmittelbar: true, kapital: a.prozent, stimmrechte: a.prozent, quelle: a.name });
     } else if (a.prozent > 25) {
@@ -362,6 +362,18 @@ export function berechtigteErmitteln(d) {
   return { wb, hinweise };
 }
 
+// "Lindenallee 7a, 15230 Frankfurt (Oder)" -> Straße, Hausnummer, PLZ, Ort
+export function anschriftZerlegen(s) {
+  const a = { strasse: "", hausnummer: "", plz: "", ort: "" };
+  const m = String(s || "").match(/^\s*(.+?)\s+(\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?)\s*,\s*(\d{5})\s+(.+?)\s*$/);
+  if (m) [, a.strasse, a.hausnummer, a.plz, a.ort] = m;
+  else {
+    const n = String(s || "").match(/(\d{5})\s+(.+)$/);
+    if (n) [, a.plz, a.ort] = n;
+  }
+  return a;
+}
+
 export function zahlText(n) {
   return Number(n).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
@@ -369,7 +381,7 @@ export function zahlText(n) {
 // Alle Dokumente zusammen auswerten
 export function auslesen(dokumente) {
   const d = {
-    uvz: "", urkundsdatum: "", firma: "", rechtsform: "Gesellschaft mit beschränkter Haftung", sitz: "",
+    uvz: "", urkundsdatum: "", ab: "", firma: "", rechtsform: "Gesellschaft mit beschränkter Haftung", sitz: "",
     geschaeftsanschrift: "", registergericht: "", registerart: "HRB", registernummer: "", registerzusatz: "",
     stammkapital: 0, anteile: [], geschaeftsfuehrer: [], personen: [], berechtigte: [], hinweise: [],
   };
@@ -405,6 +417,7 @@ export function auslesen(dokumente) {
     const p = d.personen.find((x) => schluessel(x) === schluessel(g));
     if (p) for (const k of Object.keys(p)) if (!g[k] && p[k]) g[k] = p[k];
   }
+  d.ab = d.urkundsdatum;
   const { wb, hinweise } = berechtigteErmitteln(d);
   // fehlende Angaben der Berechtigten aus den erkannten Personen ergänzen (gleicher Name)
   for (const b of wb) {

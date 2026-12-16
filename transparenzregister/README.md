@@ -5,9 +5,18 @@ Eintragung – Eintragungsnachricht bzw. HR-Ausdruck (PDF mit Text, .docx, .txt)
 Mitteilung an das Transparenzregister (transparenzregister.de, Bundesanzeiger Verlag) zusammen.
 
 Das Transparenzregister hat **keine Import-Schnittstelle** für Mitteilungen (Stand 12/2026); Mitteilungen gehen
-nur über das Web-Formular. Daher: Datenblatt in Formular-Reihenfolge mit Kopier-Knöpfen. Ein Ausfüll-Lesezeichen
-folgt, sobald die Feldliste des Formulars vorliegt (Lesezeichen „TR Felder auslesen“, `js/lesezeichen.js`;
-es liest nur Feldbezeichnungen, keine Eingaben).
+nur über das Web-Formular (Angular-Material-Stepper `/eintragung/eintragungsstrecke`, 6 Schritte). Daher:
+
+- Datenblatt in Formular-Reihenfolge mit Kopier-Knöpfen.
+- Lesezeichen „TR ausfüllen“ (`js/ausfuellen.js`): das Tool kopiert die Daten (JSON, Marke `TR-AUSFUELLEN-1`) in die
+  Zwischenablage; das Lesezeichen liest sie auf transparenzregister.de und zeigt ein Fenster mit Knöpfen für
+  Schritt 1 (Rechtseinheit, auch „in Gründung“), Schritt 3 (Datum von, tatsächlich/fiktiv) und je Person Schritt 4.
+  Felder werden über ihre Beschriftung (mat-label/Platzhalter) gefunden, mat-selects über das Overlay
+  (`.cdk-overlay-container mat-option`) nach Optionstext. Schritt 2, PDF-Upload und Absenden bleiben von Hand.
+  `testdaten/mock-formular.html` bildet die Felder (Stand 16.12.2026) zum Testen nach.
+- Lesezeichen „TR Felder auslesen“ (`js/lesezeichen.js`): liest nur Feldbezeichnungen, keine Eingaben – für den Fall,
+  dass das Register sein Formular ändert.
+- Prozentangaben werden auf die zweite Nachkommastelle aufgerundet (Vorgabe des Registers).
 
 - Alles im Browser, CSP `connect-src 'none'`; keine Daten verlassen den PC.
 - `js/auslesen.js`: regelbasiertes Auslesen (Firma, Sitz, Geschäftsanschrift, Registergericht/HRB, UVZ,
