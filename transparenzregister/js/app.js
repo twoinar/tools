@@ -6,7 +6,7 @@ import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.7";
+const VERSION = "1.8";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null, bearbeitet: false };
 
@@ -319,7 +319,9 @@ async function fuerLesezeichen() {
   const ug = /Unternehmergesellschaft|UG/.test(d.rechtsform + d.firma);
   const daten = {
     marke: "TR-AUSFUELLEN-1", firma: d.firma, sitz: d.sitz, rechtsform: d.rechtsform,
-    rechtsformWahl: ug ? ["Unternehmergesellschaft", "UG"] : ["Gesellschaft mit beschränkter Haftung", "GmbH"],
+    // Das Register kennt die UG nicht als eigene Rechtsform → "Sonstige" wählen, Bezeichnung ins Zusatzfeld
+    rechtsformWahl: ug ? ["Unternehmergesellschaft", "Sonstige Rechtsform", "Sonstige", "sonstig", "andere"] : ["Gesellschaft mit beschränkter Haftung", "GmbH"],
+    rechtsformText: ug ? "Unternehmergesellschaft (haftungsbeschränkt)" : "",
     ...adr, ab: datumDeutsch(d.ab), fiktiv: fiktivMitteilung(d),
     personen: d.berechtigte.map((b) => ({
       titel: b.titel, vorname: b.vorname, nachname: b.nachname, geburtsdatum: datumDeutsch(b.geburtsdatum),

@@ -101,7 +101,7 @@ function trAusfuellen() {
     await warte(200);
     const angebot = optionen.slice(0, 8).map((o) => o.textContent.replace(/\s+/g, " ").trim()).join(" · ");
     await schliessen(e);
-    return { ok: !!treffer, angebot: treffer ? "" : `angeboten: ${angebot}${optionen.length > 8 ? " …" : ""}` };
+    return { ok: !!treffer, gewaehlt: treffer ? treffer.textContent.replace(/\s+/g, " ").trim() : "", angebot: treffer ? "" : `angeboten: ${angebot}${optionen.length > 8 ? " …" : ""}` };
   }
 
   // ---------- Protokoll im Fenster ----------
@@ -118,7 +118,7 @@ function trAusfuellen() {
     if (!e) return log(`${beschreibung}: Feld nicht gefunden`, false);
     if (art === "auswahl" || e.tagName === "MAT-SELECT" || e.getAttribute("role") === "combobox" && e.tagName !== "INPUT") {
       const r = await auswaehlen(e, ...(wuensche || [wert]));
-      return log(`${beschreibung}: ${r.ok ? wert : `„${wert}“ bitte von Hand wählen (${r.angebot})`}`, r.ok);
+      return log(`${beschreibung}: ${r.ok ? r.gewaehlt || wert : `„${wert}“ bitte von Hand wählen (${r.angebot})`}`, r.ok);
     }
     tippen(e, String(wert));
     log(`${beschreibung}: ${wert}`);
@@ -135,6 +135,10 @@ function trAusfuellen() {
     await setze("auswahl", "Staat des Sitzes", ["Staat des Sitzes"], "Deutschland");
     await setze("text", "Sitz", ["Sitz"], d.sitz);
     await setze("auswahl", "Rechtsform", ["Rechtsform"], d.rechtsform, d.rechtsformWahl);
+    // "Sonstige Rechtsform" blendet das Feld "Bezeichnung Rechtsform" ein (z. B. für die UG)
+    let bez = null;
+    for (let i = 0; i < (d.rechtsformText ? 15 : 1) && !bez; i++) { bez = feld("Bezeichnung Rechtsform"); if (!bez) await warte(100); }
+    if (bez) { tippen(bez, d.rechtsformText || d.rechtsform); log(`Bezeichnung Rechtsform: ${d.rechtsformText || d.rechtsform}`); }
     await setze("text", "Offizieller Name", ["Offizieller Name"], d.firma);
     await setze("text", "Straße", ["Strasse"], d.strasse);
     await setze("text", "Hausnummer", ["Hausnummer"], d.hausnummer);
