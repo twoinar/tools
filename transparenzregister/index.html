@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sicherheitssperre: Nach dem Laden darf die Seite keine Daten senden oder nachladen (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Transparenzregister nach GmbH-Gründung</title>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="kein-druck">
+  <p class="zurueck"><a href="../">← Tools</a></p>
+  <h1>Transparenzregister nach GmbH-Gründung</h1>
+  <p class="unter">Liest Gründungsurkunde und Handelsregisteranmeldung aus und stellt alle Angaben für die Mitteilung an das Transparenzregister zusammen – in der Reihenfolge des Formulars, mit Kopier-Knöpfen. <strong>Alles läuft auf diesem PC; es werden keine Daten übertragen.</strong></p>
+</header>
+
+<main>
+  <section class="kein-druck">
+    <h2>1. Urkunden laden</h2>
+    <div id="ablage" class="ablage" tabindex="0">
+      <p><strong>Gründungsurkunde und HR-Anmeldung hierher ziehen</strong> oder <label class="knopf">Dateien wählen …<input type="file" id="datei" accept=".pdf,.docx,.txt,.json" multiple hidden></label></p>
+      <p class="hilfe">PDF mit Text, Word (.docx) oder Text. Nach der Eintragung zusätzlich die Eintragungsnachricht oder den HR-Ausdruck laden – dann wird die HRB-Nummer übernommen. Eine früher gespeicherte Datei „… Transparenzregister.json“ setzt die Arbeit fort.</p>
+    </div>
+    <ul id="dokumente" class="dokumente-liste"></ul>
+    <p id="meldung" class="meldung" role="status"></p>
+  </section>
+
+  <div id="bereich" hidden>
+    <section class="kein-druck">
+      <h2>2. Angaben prüfen und ergänzen</h2>
+      <p class="hilfe">Gelb markierte Felder fehlen noch. Staatsangehörigkeit und Wohnsitzland stehen oft nicht in der Urkunde – bitte nachtragen.</p>
+      <div id="hinweise"></div>
+
+      <fieldset>
+        <legend>Gesellschaft</legend>
+        <div class="raster">
+          <label class="breit">Firma <input data-feld="firma"></label>
+          <label>Rechtsform <input data-feld="rechtsform"></label>
+          <label>Sitz <input data-feld="sitz"></label>
+          <label class="breit">Inländische Geschäftsanschrift <input data-feld="geschaeftsanschrift"></label>
+          <label>Registergericht (Amtsgericht) <input data-feld="registergericht"></label>
+          <label>Registerart <input data-feld="registerart"></label>
+          <label>Registernummer <input data-feld="registernummer" placeholder="nach Eintragung"></label>
+          <label>UVZ-Nr. Gründung <input data-feld="uvz"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Gesellschafter laut Gründungsurkunde</legend>
+        <table class="tabelle" id="anteile">
+          <thead><tr><th>Gesellschafter</th><th>Nennbetrag €</th><th>Anteil</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="hilfe">Stammkapital: <input id="stammkapital" class="kurz" inputmode="decimal"> €</p>
+        <button type="button" class="klein" id="anteil-neu">+ Gesellschafter</button>
+        <button type="button" class="klein" id="neu-ermitteln" title="Berechtigte aus den Anteilen neu ableiten (eigene Änderungen an den Berechtigten gehen verloren)">Berechtigte neu ermitteln</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Wirtschaftlich Berechtigte</legend>
+        <div id="berechtigte"></div>
+        <button type="button" class="klein" id="wb-neu">+ wirtschaftlich Berechtigten hinzufügen</button>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>3. Datenblatt für das Transparenzregister</h2>
+      <p class="hilfe kein-druck">Auf <a href="https://www.transparenzregister.de/" target="_blank" rel="noopener">transparenzregister.de</a> anmelden, „Mitteilung“ öffnen und Feld für Feld übernehmen: Knopf „Kopieren“ anklicken, im Register mit Strg+V einfügen.</p>
+      <div id="datenblatt"></div>
+      <div class="zeile kein-druck">
+        <button type="button" class="haupt" id="speichern">Speichern (zum Fortsetzen nach der Eintragung)</button>
+        <button type="button" id="drucken">Drucken / als PDF für die Akte</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="kein-druck">
+    <h2>Lesezeichen „Formular-Felder auslesen“</h2>
+    <p class="hilfe">Damit das Formular später automatisch ausgefüllt werden kann, braucht Claude einmal die Liste der Formularfelder. Dieses Lesezeichen liest nur die <strong>Bezeichnungen</strong> der Felder, keine Eingaben:</p>
+    <ol class="hilfe">
+      <li>Den Knopf unten mit der Maus in die Lesezeichenleiste ziehen (Leiste einblenden: Strg+Umschalt+B).</li>
+      <li>Im Transparenzregister die <strong>leere</strong> Mitteilung öffnen.</li>
+      <li>Auf das Lesezeichen klicken, im Fenster „Kopieren“ wählen und den Text an Claude schicken. Bei mehreren Formularseiten auf jeder Seite wiederholen.</li>
+    </ol>
+    <p><a id="lesezeichen" class="knopf lesezeichen" href="#">TR Felder auslesen</a></p>
+  </section>
+</main>
+</body>
+</html>
