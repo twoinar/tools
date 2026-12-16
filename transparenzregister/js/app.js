@@ -5,7 +5,7 @@ import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.0";
+const VERSION = "1.1";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null, bearbeitet: false };
 
