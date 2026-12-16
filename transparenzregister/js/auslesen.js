@@ -168,7 +168,7 @@ function nameAusVorlauf(vorlauf) {
 
 function nachlaufLesen(nachlauf) {
   // Geburtsort "in Berlin" überspringen, dann "wohnhaft …" bis zum nächsten Merkmal
-  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend):?(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÀ-ÖØ-ÞĀ-ž]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
+  const m = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*(?:wohnhaft|wh\.|wohnend|(?:Wohn)?[Aa]nschrift|Wohnsitz|Wohnort):?(?:\s+in)?\s+([^;]{2,140}?)(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|Staatsangehörigkeit|ausgewiesen|dem Notar|von Person|persönlich|hier handelnd|handelnd|nach Angabe|geschäftsansässig)|\s+(?:ausgewiesen|dem Notar|von Person|persönlich|nach Angabe|deutsche[rn]?\s+Staatsangehörig)|[;]\s|(?:(?<=[a-zäöüß]{4})|(?<=\)))\.\s+[A-ZÀ-ÖØ-ÞĀ-ž]|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s+-\s|,\s*bestellt|\s+bestellt|\s+übernimmt|\s+als\s))/);
   if (m) return m[1];
   // ohne "wohnhaft": "…, Lindenallee 7, 15230 Frankfurt (Oder), ausgewiesen …"
   const o = nachlauf.match(/^\s*(?:in\s+[^,]{2,40}?)?\s*,?\s*((?:[^,;]{2,60},\s*)?(?:\d{5}|(?:PL[-\s]?)?\d{2}-\d{3})\s+[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*)?)/);
