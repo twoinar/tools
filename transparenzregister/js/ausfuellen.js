@@ -49,31 +49,59 @@ function trAusfuellen() {
     e.dispatchEvent(new Event("blur", { bubbles: true }));
     e.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
   }
-  async function auswaehlen(e, ...wuensche) {
+  function optionenSuchen(e) {
+    // Angular CDK legt das Auswahlfenster je nach Version in .cdk-overlay-container oder als Popover
+    // neben das Feld; daher zuerst über aria-controls, sonst alle sichtbaren Optionen der Seite.
+    const id = e.getAttribute("aria-controls") || e.getAttribute("aria-owns");
+    const panel = id && document.getElementById(id);
+    let liste = panel ? [...panel.querySelectorAll("mat-option, [role=option]")] : [];
+    if (!liste.length) liste = [...document.querySelectorAll("mat-option, [role=option]")].filter((o) => sichtbar(o) && !o.closest("#tr-ausfuellen"));
+    return liste;
+  }
+  const offen = (e) => e.getAttribute("aria-expanded") === "true";
+  async function oeffnen(e) {
     const ausloeser = e.querySelector(".mat-mdc-select-trigger") || e;
-    ausloeser.click();
-    let optionen = [];
-    for (let i = 0; i < 20 && !optionen.length; i++) {
-      await warte(100);
-      optionen = [...document.querySelectorAll(".cdk-overlay-container mat-option, .cdk-overlay-container [role=option]")];
+    e.scrollIntoView({ block: "center" });
+    for (const versuch of [
+      () => { ausloeser.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); ausloeser.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })); ausloeser.click(); },
+      () => { e.focus(); e.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", keyCode: 40, altKey: true, bubbles: true })); },
+      () => { e.focus(); e.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true })); },
+    ]) {
+      versuch();
+      for (let i = 0; i < 10; i++) {
+        await warte(100);
+        const o = optionenSuchen(e);
+        if (o.length && (offen(e) || o.some(sichtbar))) return o;
+      }
     }
-    if (!optionen.length) return false;
+    return [];
+  }
+  async function schliessen(e) {
+    if (!offen(e) && !optionenSuchen(e).some(sichtbar)) return;
+    e.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+    await warte(150);
+    if (offen(e)) { (document.querySelector(".cdk-overlay-backdrop") || document.body).click(); await warte(150); }
+  }
+  // gibt { ok, angebot } zurück; angebot = die ersten Optionstexte, falls nichts passte
+  async function auswaehlen(e, ...wuensche) {
+    const optionen = await oeffnen(e);
+    if (!optionen.length) return { ok: false, angebot: "Auswahlliste öffnet sich nicht" };
     let treffer = null;
     for (const w of wuensche.map(norm).filter(Boolean)) {
       treffer = optionen.find((o) => norm(o.textContent) === w)
         || optionen.find((o) => norm(o.textContent).startsWith(w))
-        || optionen.find((o) => norm(o.textContent).includes(w));
+        || optionen.find((o) => new RegExp(`\\b${w}`).test(norm(o.textContent)));
       if (treffer) break;
     }
-    if (treffer && !treffer.classList.contains("mdc-list-item--selected") && treffer.getAttribute("aria-selected") !== "true") treffer.click();
-    await warte(150);
-    // Mehrfachauswahl bleibt offen → schließen
-    if (document.querySelector(".cdk-overlay-container mat-option, .cdk-overlay-container [role=option]")) {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true }));
-      (document.querySelector(".cdk-overlay-backdrop") || {}).click?.();
-      await warte(150);
+    if (treffer && treffer.getAttribute("aria-selected") !== "true") {
+      treffer.scrollIntoView({ block: "nearest" });
+      treffer.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      treffer.click();
     }
-    return !!treffer;
+    await warte(200);
+    const angebot = optionen.slice(0, 8).map((o) => o.textContent.replace(/\s+/g, " ").trim()).join(" · ");
+    await schliessen(e);
+    return { ok: !!treffer, angebot: treffer ? "" : `angeboten: ${angebot}${optionen.length > 8 ? " …" : ""}` };
   }
 
   // ---------- Protokoll im Fenster ----------
@@ -89,8 +117,8 @@ function trAusfuellen() {
     const e = feld(...texte);
     if (!e) return log(`${beschreibung}: Feld nicht gefunden`, false);
     if (art === "auswahl" || e.tagName === "MAT-SELECT" || e.getAttribute("role") === "combobox" && e.tagName !== "INPUT") {
-      const ok = await auswaehlen(e, ...(wuensche || [wert]));
-      return log(`${beschreibung}: ${ok ? wert : `„${wert}“ nicht in der Liste – bitte von Hand wählen`}`, ok);
+      const r = await auswaehlen(e, ...(wuensche || [wert]));
+      return log(`${beschreibung}: ${r.ok ? wert : `„${wert}“ bitte von Hand wählen (${r.angebot})`}`, r.ok);
     }
     tippen(e, String(wert));
     log(`${beschreibung}: ${wert}`);
@@ -113,7 +141,7 @@ function trAusfuellen() {
     await setze("text", "Postleitzahl", ["Postleitzahl"], d.plz);
     await setze("text", "Ort", ["Ort"], d.ort);
     const staat = kandidaten().filter((e) => bezeichnung(e) === "staat");
-    if (staat.length) { log(`Staat: ${(await auswaehlen(staat[0], "Deutschland")) ? "Deutschland" : "bitte von Hand wählen"}`); }
+    if (staat.length) { const r = await auswaehlen(staat[0], "Deutschland"); log(`Staat: ${r.ok ? "Deutschland" : `bitte von Hand wählen (${r.angebot})`}`, r.ok); }
     log("Gründungsurkunde (PDF) bitte selbst hochladen.", false);
   }
   async function schritt3(d) {
@@ -123,8 +151,23 @@ function trAusfuellen() {
     const r = document.querySelector(`input[type=radio][value="${wert}"]`);
     if (r) { r.click(); log(`Art: ${d.fiktiv ? "fiktiv" : "tatsächlich"} wirtschaftlich Berechtigte`); } else log("Art der wirtschaftlich Berechtigten: nicht gefunden", false);
   }
+  // Personenmaske öffnen: Ist kein leeres Vornamen-Feld sichtbar, den Hinzufügen-Knopf des Registers klicken
+  async function personenmaske() {
+    const leer = () => { const f = feld("Alle Vornamen", "Vorname"); return f && !f.value ? f : null; };
+    if (leer()) return true;
+    const knoepfe = [...document.querySelectorAll("button, [role=button], a")].filter((b) => sichtbar(b) && !b.closest("#tr-ausfuellen"));
+    const k = knoepfe.find((b) => /wirtschaftlich\s+berechtigte\w*\s+(hinzuf|erfass|anleg)/i.test(b.textContent))
+      || knoepfe.find((b) => /(hinzuf|erfassen|anlegen|neue[rn]? (person|berechtigte))/i.test(b.textContent))
+      || knoepfe.find((b) => /^\s*(add|person_add|add_circle\w*)\b/i.test(b.textContent));
+    if (!k) return false;
+    k.click();
+    for (let i = 0; i < 30; i++) { await warte(100); if (leer()) { await warte(200); oben(); return true; } }
+    return false;
+  }
+
   async function person(p, d) {
     protokoll.replaceChildren();
+    if (!(await personenmaske())) log("Eingabemaske für die Person nicht gefunden – bitte „hinzufügen“ im Register klicken und den Knopf erneut drücken", false);
     if (p.titel) await setze("auswahl", "Titel", ["Titel"], p.titel);
     await setze("text", "Alle Vornamen", ["Alle Vornamen", "Vorname"], p.vorname);
     await setze("text", "Nachname", ["Nachname"], p.nachname);
@@ -139,8 +182,8 @@ function trAusfuellen() {
       const sel = [...document.querySelectorAll("mat-select")].filter(sichtbar).find((e) => bezeichnung(e) === "art")
         || [...document.querySelectorAll("mat-select")].filter(sichtbar).find((e) => bezeichnung(e).startsWith("art"));
       if (sel) {
-        const ok = await auswaehlen(sel, ...p.artWahl);
-        log(`Art: ${ok ? p.artText : `„${p.artText}“ bitte von Hand wählen`}`, ok);
+        const r = await auswaehlen(sel, ...p.artWahl);
+        log(`Art: ${r.ok ? p.artText : `„${p.artText}“ bitte von Hand wählen (${r.angebot})`}`, r.ok);
         await warte(400);
       } else log("Art: Feld nicht gefunden", false);
       if (p.umfang !== "" && p.umfang != null) await setze("text", "Umfang in Prozent", ["Umfang in Prozent", "Umfang"], p.umfang);
@@ -153,8 +196,33 @@ function trAusfuellen() {
   }
 
   // ---------- Fenster ----------
-  function fenster(d) {
+  // Das Fenster liegt als Popover in der obersten Ebene; öffnet das Register einen Dialog, wird es wieder nach oben geholt.
+  let box = null;
+  function oben() {
+    if (!box || !box.isConnected || !box.showPopover) return;
+    try { box.hidePopover(); } catch { /* */ }
+    try { box.showPopover(); } catch { /* */ }
+  }
+  let ebenen = 0;
+  function wachen() {
+    const zahl = () => document.querySelectorAll(".cdk-overlay-pane, dialog[open], mat-dialog-container, [role=dialog]").length;
+    ebenen = zahl();
+    const t = setInterval(() => {
+      if (!box || !box.isConnected) return clearInterval(t);
+      const z = zahl();
+      if (z > ebenen) oben();
+      ebenen = z;
+    }, 400);
+  }
+  function anzeigen(neu) {
     document.getElementById("tr-ausfuellen")?.remove();
+    box = neu;
+    if (box.showPopover) { box.setAttribute("popover", "manual"); box.style.margin = "0"; box.style.inset = "auto 16px 16px auto"; }
+    document.body.append(box);
+    if (box.showPopover) box.showPopover();
+    wachen();
+  }
+  function fenster(d) {
     const box = document.createElement("div");
     box.id = "tr-ausfuellen";
     box.setAttribute("style", "position:fixed;z-index:2147483647;bottom:16px;right:16px;width:340px;max-height:80vh;overflow:auto;background:#fff;color:#000;border:2px solid #1f5f99;border-radius:8px;padding:10px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.3)");
@@ -173,7 +241,7 @@ function trAusfuellen() {
     const zu = knopf("Schließen", () => { box.remove(); delete window.__trDaten; });
     box.append(kopf, knopf("Schritt 1: Gesellschaft", () => schritt1(d)), knopf("Schritt 3: Zeitraum und Art", () => schritt3(d)),
       ...d.personen.map((p, i) => knopf(`Schritt 4: ${i + 1}. ${[p.vorname, p.nachname].join(" ")}`, () => person(p, d))), protokoll, zu);
-    document.body.append(box);
+    anzeigen(box);
   }
 
   function datenPruefen(text) {
@@ -191,7 +259,6 @@ function trAusfuellen() {
     try { d = datenPruefen(await navigator.clipboard.readText()); } catch { /* keine Berechtigung oder andere Daten */ }
     if (d) { window.__trDaten = d; return fenster(d); }
     // Zwischenablage nicht lesbar: Feld zum Einfügen anbieten
-    document.getElementById("tr-ausfuellen")?.remove();
     const box = document.createElement("div");
     box.id = "tr-ausfuellen";
     box.setAttribute("style", "position:fixed;z-index:2147483647;bottom:16px;right:16px;width:340px;background:#fff;color:#000;border:2px solid #1f5f99;border-radius:8px;padding:10px;font:13px system-ui,sans-serif");
@@ -202,7 +269,7 @@ function trAusfuellen() {
       try { const j = datenPruefen(ta.value); window.__trDaten = j; fenster(j); } catch { ta.style.borderColor = "#b42318"; }
     });
     box.append(ta);
-    document.body.append(box);
+    anzeigen(box);
     ta.focus();
   }
   start();
