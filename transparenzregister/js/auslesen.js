@@ -1,0 +1,360 @@
+// Liest aus Gründungsurkunde (auch Musterprotokoll), Handelsregisteranmeldung und ggf.
+// Eintragungsnachricht die Angaben für die Mitteilung an das Transparenzregister.
+// Läuft vollständig im Browser. Was nicht sicher erkannt wird, bleibt leer und wird markiert.
+
+const MONATE = {
+  januar: 1, februar: 2, märz: 3, maerz: 3, april: 4, mai: 5, juni: 6, juli: 7,
+  august: 8, september: 9, oktober: 10, november: 11, dezember: 12,
+};
+const DATUM = String.raw`\d{1,2}\.\s?\d{1,2}\.\s?\d{4}`;
+const DATUM_LANG = String.raw`\d{1,2}\.\s*[A-Za-zäÄ]+\s+\d{4}`;
+// Ort, auch "Frankfurt (Oder)", "Fürstenwalde/Spree", "Berlin-Mitte"
+const ORT = String.raw`[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*)*?(?:\s?\([^)]{1,20}\))?`;
+const NAME = String.raw`(?:(?:Dr\.|Prof\.)\s*)*[A-ZÄÖÜ][\wäöüßÄÖÜ\-]+(?:\s+(?:von\s+|van\s+|de\s+)?[A-ZÄÖÜ][\wäöüßÄÖÜ\-]+){0,4}?`;
+const BETRAG = String.raw`(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:EUR\b|€|Euro\b)`;
+// gierige Fassung für Namen ohne nachfolgendes Geburtsdatum ("Herr Max Muster übernimmt …")
+const NAME_G = NAME.replace("{0,4}?", "{0,4}");
+const RECHTSFORM = String.raw`(?:GmbH\s*&\s*Co\.\s*KG|gGmbH|GmbH|UG\s*\(haftungsbeschränkt\)|AG|SE|KG|OHG|GbR|eG|e\.\s?V\.|Stiftung|Ltd\.?|B\.V\.|S\.A\.|sp\.\s?z\s?o\.o\.)`;
+
+// Registergerichte mit dem Kürzel hinter der Registernummer (z. B. "HRB 12345 FF")
+export const REGISTERGERICHTE = { CB: "Cottbus", FF: "Frankfurt (Oder)", NP: "Neuruppin", P: "Potsdam", B: "Charlottenburg (Berlin)" };
+
+// Staatsangehörigkeit (Adjektiv) -> Staat, wie das Register ihn als Auswahl führt
+const STAATEN = {
+  deutsch: "Deutschland", polnisch: "Polen", österreichisch: "Österreich", schweizerisch: "Schweiz",
+  niederländisch: "Niederlande", französisch: "Frankreich", italienisch: "Italien", spanisch: "Spanien",
+  dänisch: "Dänemark", tschechisch: "Tschechien", türkisch: "Türkei", ukrainisch: "Ukraine",
+  russisch: "Russische Föderation", britisch: "Vereinigtes Königreich", amerikanisch: "Vereinigte Staaten",
+  "us-amerikanisch": "Vereinigte Staaten", belgisch: "Belgien", luxemburgisch: "Luxemburg",
+  schwedisch: "Schweden", rumänisch: "Rumänien", bulgarisch: "Bulgarien", ungarisch: "Ungarn",
+  griechisch: "Griechenland", portugiesisch: "Portugal", kroatisch: "Kroatien", litauisch: "Litauen",
+  vietnamesisch: "Vietnam", chinesisch: "China", syrisch: "Syrien", indisch: "Indien",
+};
+const LAENDER = ["Polen", "Österreich", "Schweiz", "Niederlande", "Frankreich", "Italien", "Spanien", "Dänemark",
+  "Tschechien", "Türkei", "Ukraine", "Belgien", "Luxemburg", "Schweden", "Vereinigtes Königreich", "USA",
+  "Vereinigte Staaten", "Ungarn", "Rumänien", "Bulgarien", "Griechenland", "Portugal", "Kroatien", "Litauen"];
+
+export function glaetten(text) {
+  return text
+    .replace(/\r/g, "")
+    .replace(/_x000b_|\v/g, "\n")
+    .replace(/([\wäöüß])-\n([a-zäöüß])/g, "$1$2")
+    .replace(/[ \t]*\n[ \t]*/g, " ")
+    .replace(/[–—]/g, "-")
+    .replace(/ /g, " ")
+    .replace(/\s{2,}/g, " ");
+}
+
+export function datumIso(s) {
+  if (!s) return "";
+  s = s.trim();
+  let m = s.match(/^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})\.\s*([A-Za-zäÄ]+)\s+(\d{4})$/);
+  if (m && MONATE[m[2].toLowerCase()]) {
+    return `${m[3]}-${String(MONATE[m[2].toLowerCase()]).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  return "";
+}
+
+export function euro(s) {
+  return Number(String(s).replace(/\./g, "").replace(",", "."));
+}
+
+export function nameTeilen(name) {
+  const teile = name.replace(/\s+/g, " ").trim().split(" ");
+  const titel = [];
+  while (teile.length > 1 && /^(?:Dr|Prof)\./.test(teile[0])) titel.push(teile.shift());
+  if (teile.length < 2) return { titel: titel.join(" "), vorname: "", nachname: teile.join(" ") };
+  // "von", "van", "de" gehören zum Nachnamen
+  let i = teile.length - 1;
+  while (i > 1 && /^(?:von|van|de|zu)$/.test(teile[i - 1])) i--;
+  return { titel: titel.join(" "), vorname: teile.slice(0, i).join(" "), nachname: teile.slice(i).join(" ") };
+}
+
+function schluessel(p) {
+  return `${p.vorname} ${p.nachname}`.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+// Welche Art von Dokument ist das?
+export function dokumentArt(roh) {
+  const t = glaetten(roh);
+  if (/Musterprotokoll|errichten (?:hiermit )?(?:nach § 2 Abs\. 1a GmbHG )?eine Gesellschaft|Gesellschaftsvertrag|Gründung einer Gesellschaft/i.test(t)) return "gruendung";
+  if (/zur Eintragung in das Handelsregister|melden? .{0,80}an|Neueintragung|Ersteintragung/.test(t) && /Registergericht|Amtsgericht/.test(t)) return "anmeldung";
+  if (/Eintragungsnachricht|Eintragungsmitteilung|wurde .{0,40}eingetragen|Handelsregister B des Amtsgerichts|Aktueller Ausdruck|Chronologischer Ausdruck/i.test(t)) return "eintragung";
+  return "sonstiges";
+}
+
+// Natürliche Personen mit Geburtsdatum: "Herr Dr. Max Muster [geb. X], geboren am 01.02.1980, wohnhaft …"
+const PERSON = new RegExp(
+  String.raw`(Herrn?|Frau)\s+(${NAME})` +
+  String.raw`(?:,?\s*geb(?:\.|oren)\s+([A-ZÄÖÜ][\wäöüßÄÖÜ\-]+)(?=\s*,))?` +
+  String.raw`\s*,?\s*geb(?:\.|oren)(?:\s+am)?\s+(${DATUM}|${DATUM_LANG})` +
+  String.raw`(?:\s*,?\s*(?:wohnhaft|wh\.)(?:\s+in)?\s+([^;]{2,140}?))?(?=\s*(?:,\s*(?:deutsche|[a-zäöü\-]+e[rn]?\s+Staatsangehörig|ausgewiesen|dem Notar|von Person|hier handelnd|handelnd)|[;.]\s|,?\s*\d+\.\s|$|,\s*(?:Herrn?|Frau)\s|,?\s*(?:sowie|und)\s+(?:Herrn?|Frau)\s|\s*-\s|,\s*bestellt|\s+bestellt))`,
+  "g",
+);
+
+function anschriftTeilen(s) {
+  const a = { anschrift: (s || "").replace(/[,\s]+$/, "").trim(), wohnort: "", plz: "", land: "" };
+  if (!a.anschrift) return a;
+  let m = a.anschrift.match(/(\d{5})\s+(.+?)(?:,\s*([^,]+))?$/);
+  if (m && /^\d{5}$/.test(m[1])) {
+    a.plz = m[1];
+    a.wohnort = m[2].trim();
+    a.land = m[3] && LAENDER.includes(m[3].trim()) ? m[3].trim() : "Deutschland";
+    return a;
+  }
+  const land = LAENDER.find((l) => new RegExp(`(?:^|,\\s*)${l}$`).test(a.anschrift));
+  if (land) {
+    a.land = land;
+    const teile = a.anschrift.split(/,\s*/);
+    const ortTeil = teile.length >= 2 ? teile[teile.length - 2] : "";
+    a.wohnort = ortTeil.replace(/^[\dA-Z]{2,3}[-\s]?\d{3,4}\s+/, "").trim();
+    return a;
+  }
+  // nur ein Ort ("wohnhaft in Berlin")
+  if (!/\d/.test(a.anschrift) && !a.anschrift.includes(",")) {
+    a.wohnort = a.anschrift;
+    a.land = "Deutschland";
+  }
+  return a;
+}
+
+function staatsangehoerigkeit(text) {
+  const m = text.match(/\b([a-zäöü][a-zäöü\-]*?)e[rn]?\s+Staatsangehörig(?:e[rn]?|keit)\b/i)
+    || text.match(/Staatsangehörigkeit:?\s+([a-zäöü\-]+)/i);
+  if (!m) return "";
+  const adj = m[1].toLowerCase().replace(/e$/, "");
+  return STAATEN[adj] || STAATEN[`${adj}`] || "";
+}
+
+export function personenFinden(t) {
+  const liste = [];
+  for (const m of t.matchAll(PERSON)) {
+    const n = nameTeilen(m[2]);
+    const a = anschriftTeilen(m[5]);
+    const nachher = t.slice(m.index + m[0].length, m.index + m[0].length + 120);
+    const p = {
+      anrede: m[1].startsWith("Herr") ? "Herr" : "Frau",
+      ...n, geburtsname: m[3] || "", geburtsdatum: datumIso(m[4]),
+      wohnort: a.wohnort, plz: a.plz, anschrift: a.anschrift, wohnsitzland: a.land,
+      staatsangehoerigkeit: staatsangehoerigkeit(nachher.split(/\b(?:Herrn?|Frau)\s/)[0]),
+      stelle: m.index,
+    };
+    const alt = liste.find((x) => schluessel(x) === schluessel(p));
+    if (alt) {
+      // vollständigere Angaben behalten
+      for (const k of ["geburtsname", "wohnort", "plz", "anschrift", "wohnsitzland", "staatsangehoerigkeit", "titel"]) {
+        if (!alt[k] || (k === "anschrift" && p[k].length > alt[k].length)) alt[k] = p[k] || alt[k];
+      }
+    } else liste.push(p);
+  }
+  return liste;
+}
+
+function firmaBereinigen(s) {
+  return s.replace(/^(?:die|der|unter der Firma|Firma|lautet:?)\s+/i, "").replace(/[.,;:]+$/, "").replace(/\s+/g, " ").trim();
+}
+
+function gesellschaftLesen(t, d) {
+  let m;
+  const FIRMA = String.raw`([A-ZÄÖÜ0-9][\wäöüßÄÖÜ&+.\-' ]{0,80}?\s?(?:GmbH|UG\s*\(haftungsbeschränkt\)|Gesellschaft mit beschränkter Haftung))`;
+  if ((m = t.match(new RegExp(`Die Firma der Gesellschaft lautet:?\\s*[„"]?${FIRMA}`)))
+    || (m = t.match(new RegExp(`unter der Firma\\s*[„"]?${FIRMA}`)))
+    || (m = t.match(new RegExp(`(?:Neueintragung|Ersteintragung|Betreff:?)\\s*:?\\s*${FIRMA}`)))) {
+    d.firma = firmaBereinigen(m[1]);
+  }
+  if ((m = t.match(new RegExp(`(?:Sitz der Gesellschaft ist|Die Gesellschaft hat ihren Sitz in|Sitz:)\\s*(${ORT})(?=[.,;]|\\s|$)`)))
+    || (d.firma && (m = t.match(new RegExp(`${d.firma.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*,?\\s*mit (?:dem )?Sitz in (${ORT})(?=[.,;]|\\s|$)`))))) {
+    d.sitz = m[1].trim().replace(/\.$/, "");
+  }
+  if (/UG\s*\(haftungsbeschränkt\)/.test(d.firma)) d.rechtsform = "Unternehmergesellschaft (haftungsbeschränkt)";
+}
+
+function registerLesen(t, d) {
+  let m;
+  // Fremde Register (z. B. einer Gesellschafterin) nicht übernehmen: nur wenn die eigene Firma in der Nähe steht
+  for (const r of t.matchAll(/\b(HRB)\s*(\d+)(?:\s*([A-Z]{1,3})\b)?/g)) {
+    const umfeld = t.slice(Math.max(0, r.index - 250), r.index + 40);
+    if (d.firma && !umfeld.includes(d.firma.split(" ")[0])) continue;
+    if (/handelnd|für die|Gesellschafterin/.test(t.slice(Math.max(0, r.index - 150), r.index))) continue;
+    d.registernummer = r[2];
+    if (r[3] && REGISTERGERICHTE[r[3]]) { d.registerzusatz = r[3]; d.registergericht = REGISTERGERICHTE[r[3]]; }
+    break;
+  }
+  if (!d.registergericht && (m = t.match(new RegExp(`(?:An das )?Amtsgericht\\s+(${ORT})\\s*(?:-\\s*)?(?:Registergericht|Handelsregister)`)))) {
+    d.registergericht = m[1].trim();
+  }
+}
+
+function anschriftLesen(t, d) {
+  const m = t.match(/Geschäftsanschrift(?: der Gesellschaft)?(?: lautet| ist| befindet sich)?:?\s*(?:in\s+)?([^;]*?\d{5}\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s?\([^)]{1,20}\))?)/);
+  if (m) d.geschaeftsanschrift = m[1].trim();
+}
+
+function uvzLesen(t, d) {
+  const m = t.match(/(?:UVZ|UR|URNr)\.?-?\s*Nr\.?:?\s*(?:[A-Z]\s*)?(\d+)\s*(?:\/|für|fuer)\s*(\d{4})/);
+  if (m) d.uvz = `${m[1]}/${m[2]}`;
+  const dm = t.match(new RegExp(`(?:Verhandelt zu ${ORT} am|Heute, den|am)\\s+(${DATUM_LANG}|${DATUM})`));
+  if (dm && !d.urkundsdatum) d.urkundsdatum = datumIso(dm[1]);
+}
+
+// Abschnitt über die Übernahme der Geschäftsanteile
+function uebernahmeAbschnitt(t) {
+  const start = t.search(/Stammkapital[^.]{0,60}?beträgt/);
+  if (start < 0) return { text: "", start: 0 };
+  let rest = t.slice(start);
+  const ende = rest.slice(40).search(/(?:§\s*\d+\s+(?!Abs)[A-ZÄÖÜ][a-zäöü]+(?!\s+(?:BGB|GmbHG))|\s\d\.\s+(?:Zum|Zur|Zu|Die Gesellschaft|Der Geschäftsführer)|Zu[mr]? (?:ersten )?Geschäftsführer)/);
+  if (ende >= 0) rest = rest.slice(0, ende + 40);
+  return { text: rest.slice(0, 4000), start };
+}
+
+function stammkapitalLesen(t) {
+  const m = t.match(new RegExp(`Stammkapital[^.]{0,60}?beträgt\\s+${BETRAG}`));
+  return m ? euro(m[1]) : 0;
+}
+
+// Betrag eines Übernehmers aus seinem Textabschnitt
+function nennbetrag(seg) {
+  let m;
+  const BET = new RegExp(BETRAG, "g");
+  if ((m = seg.match(new RegExp(`insgesamt\\s+(?:im Nennbetrag von\\s+)?${BETRAG}`)))) return euro(m[1]);
+  if ((m = seg.match(/Nr\.?\s*(\d{1,3}(?:\.\d{3})*|\d+)\s*bis\s*(?:Nr\.?\s*)?(\d{1,3}(?:\.\d{3})*|\d+)/))) {
+    const je = seg.match(new RegExp(`je(?:weils)?\\s+${BETRAG}`));
+    if (je) return (euro(m[2]) - euro(m[1]) + 1) * euro(je[1]);
+  }
+  let summe = 0;
+  for (const b of seg.matchAll(BET)) summe += euro(b[1]);
+  return summe;
+}
+
+export function anteileLesen(t, personen, firmaEigen) {
+  const { text } = uebernahmeAbschnitt(t);
+  if (!text) return [];
+  const anker = [];
+  for (const m of text.matchAll(new RegExp(String.raw`(?:^|[\s,;:(\-])(Herrn?|Frau)\s+(${NAME_G})(?=[\s,]|$)`, "g"))) {
+    anker.push({ pos: m.index, ende: m.index + m[0].length, art: "person", anrede: m[1], name: m[2] });
+  }
+  const JUR = new RegExp(String.raw`(?:die|der|das)\s+([A-ZÄÖÜ0-9][\wäöüßÄÖÜ&+.\-' ]{1,70}?\s?${RECHTSFORM})(?=[\s,;.]|$)`, "g");
+  for (const m of text.matchAll(JUR)) {
+    const name = m[1].trim();
+    if (firmaEigen && name.toLowerCase() === firmaEigen.toLowerCase()) continue;
+    if (/^(?:Gesellschaft|Einlagen?|Stammkapital)\b/.test(name)) continue;
+    anker.push({ pos: m.index, ende: m.index + m[0].length, art: "gesellschaft", name });
+  }
+  anker.sort((a, b) => a.pos - b.pos);
+  const ergebnis = [];
+  anker.forEach((a, i) => {
+    const seg = text.slice(a.ende, i + 1 < anker.length ? anker[i + 1].pos : text.length);
+    const betrag = nennbetrag(seg);
+    if (!betrag) return;
+    let eintrag;
+    if (a.art === "person") {
+      const n = nameTeilen(a.name);
+      const bekannt = personen.find((p) => p.nachname === n.nachname && (!n.vorname || p.vorname.endsWith(n.vorname.split(" ").pop())))
+        || personen.find((p) => p.nachname === n.nachname);
+      eintrag = bekannt ? { art: "person", person: bekannt } : { art: "person", person: { anrede: a.anrede.startsWith("Herr") ? "Herr" : "Frau", ...n } };
+      eintrag.name = `${eintrag.person.titel ? eintrag.person.titel + " " : ""}${eintrag.person.vorname} ${eintrag.person.nachname}`.trim();
+    } else {
+      eintrag = { art: "gesellschaft", name: a.name };
+    }
+    const alt = ergebnis.find((e) => e.name === eintrag.name);
+    if (alt) alt.betrag += betrag;
+    else ergebnis.push({ ...eintrag, betrag });
+  });
+  return ergebnis;
+}
+
+export function geschaeftsfuehrerLesen(t, personen) {
+  const gf = [];
+  const saetze = t.split(/(?<!\b(?:geb|Dr|Prof|Nr|Abs|Str|bzw|vgl|ca|St|i\.W|u))\.\s+(?=[A-ZÄÖÜ§0-9])/);
+  for (const s of saetze) {
+    if (!/Geschäftsführer(?:in|innen|n)?\b/.test(s) || !/bestellt|Bestellung/.test(s)) continue;
+    if (/abberufen|nicht mehr/.test(s)) continue;
+    const imSatz = personenFinden(s);
+    for (const m of s.matchAll(new RegExp(String.raw`(Herrn?|Frau)\s+(${NAME_G})(?=[\s,.]|$)`, "g"))) {
+      const n = nameTeilen(m[2]);
+      const p = imSatz.find((x) => x.nachname === n.nachname) || personen.find((x) => x.nachname === n.nachname)
+        || { anrede: m[1].startsWith("Herr") ? "Herr" : "Frau", ...n };
+      if (!gf.some((x) => schluessel(x) === schluessel(p))) gf.push(p);
+    }
+  }
+  return gf;
+}
+
+// Wirtschaftlich Berechtigte nach § 3 Abs. 2 GwG aus den Anteilen ableiten
+export function berechtigteErmitteln(d) {
+  const hinweise = [];
+  const kap = d.stammkapital || d.anteile.reduce((s, a) => s + a.betrag, 0);
+  const wb = [];
+  for (const a of d.anteile) {
+    a.prozent = kap ? Math.round((a.betrag / kap) * 10000) / 100 : 0;
+    if (a.prozent > 25 && a.art === "person") {
+      wb.push({ ...a.person, art: "anteile", unmittelbar: true, kapital: a.prozent, stimmrechte: a.prozent, quelle: a.name });
+    } else if (a.prozent > 25) {
+      hinweise.push(`${a.name} hält ${zahlText(a.prozent)} %. Wer an ${a.name} mehr als 50 % hält oder sie sonst beherrscht, ist mittelbar wirtschaftlich Berechtigter. Bitte von Hand ergänzen.`);
+    }
+  }
+  const genau = d.anteile.filter((a) => a.prozent === 25).map((a) => a.name);
+  if (genau.length) hinweise.push(`${genau.join(", ")} ${genau.length > 1 ? "halten" : "hält"} genau 25 % – das ist nicht „mehr als 25 %“ und macht allein nicht zum wirtschaftlich Berechtigten.`);
+  const summe = d.anteile.reduce((s, a) => s + a.betrag, 0);
+  if (d.stammkapital && summe && Math.abs(summe - d.stammkapital) > 0.01) {
+    hinweise.push(`Die erkannten Nennbeträge (${zahlText(summe)} €) ergeben nicht das Stammkapital (${zahlText(d.stammkapital)} €). Bitte Anteile prüfen.`);
+  }
+  const mittelbarOffen = d.anteile.some((a) => a.art === "gesellschaft" && a.prozent > 25);
+  if (!wb.length && !mittelbarOffen && d.anteile.length) {
+    for (const g of d.geschaeftsfuehrer) wb.push({ ...g, art: "fiktiv", unmittelbar: false, kapital: "", stimmrechte: "", quelle: "Geschäftsführer" });
+    if (d.geschaeftsfuehrer.length) hinweise.push("Kein Gesellschafter hält mehr als 25 %. Als fiktive wirtschaftlich Berechtigte gelten die Geschäftsführer (§ 3 Abs. 2 Satz 5 GwG) – sofern niemand die Gesellschaft auf sonstige Weise kontrolliert.");
+  }
+  return { wb, hinweise };
+}
+
+export function zahlText(n) {
+  return Number(n).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+// Alle Dokumente zusammen auswerten
+export function auslesen(dokumente) {
+  const d = {
+    uvz: "", urkundsdatum: "", firma: "", rechtsform: "Gesellschaft mit beschränkter Haftung", sitz: "",
+    geschaeftsanschrift: "", registergericht: "", registerart: "HRB", registernummer: "", registerzusatz: "",
+    stammkapital: 0, anteile: [], geschaeftsfuehrer: [], personen: [], berechtigte: [], hinweise: [],
+  };
+  const sortiert = [...dokumente].sort((a, b) => ["gruendung", "anmeldung", "eintragung", "sonstiges"].indexOf(a.art) - ["gruendung", "anmeldung", "eintragung", "sonstiges"].indexOf(b.art));
+  for (const dok of sortiert) {
+    const t = glaetten(dok.text);
+    const vorher = { ...d };
+    const neu = { ...d, firma: "", sitz: "", geschaeftsanschrift: "" };
+    gesellschaftLesen(t, neu);
+    for (const k of ["firma", "sitz", "rechtsform"]) if (!d[k] || (k === "rechtsform" && neu.firma)) d[k] = neu[k] || vorher[k];
+    if (!d.firma) d.firma = neu.firma;
+    anschriftLesen(t, neu);
+    if (neu.geschaeftsanschrift) d.geschaeftsanschrift = neu.geschaeftsanschrift;
+    if (dok.art === "gruendung") uvzLesen(t, d);
+    registerLesen(t, d);
+    for (const p of personenFinden(t)) {
+      const alt = d.personen.find((x) => schluessel(x) === schluessel(p));
+      if (!alt) d.personen.push(p);
+      else for (const k of Object.keys(p)) if (!alt[k] && p[k]) alt[k] = p[k];
+    }
+    if (dok.art === "gruendung" || (!d.anteile.length && /Stammkapital/.test(t))) {
+      d.stammkapital = d.stammkapital || stammkapitalLesen(t);
+      if (!d.anteile.length) d.anteile = anteileLesen(t, d.personen, d.firma);
+    }
+    for (const g of geschaeftsfuehrerLesen(t, d.personen)) {
+      const alt = d.geschaeftsfuehrer.find((x) => schluessel(x) === schluessel(g));
+      if (!alt) d.geschaeftsfuehrer.push(g);
+      else for (const k of Object.keys(g)) if (!alt[k] && g[k]) alt[k] = g[k];
+    }
+  }
+  // Angaben aus dem Urkundeneingang auf Geschäftsführer und Gesellschafter übertragen
+  for (const g of d.geschaeftsfuehrer) {
+    const p = d.personen.find((x) => schluessel(x) === schluessel(g));
+    if (p) for (const k of Object.keys(p)) if (!g[k] && p[k]) g[k] = p[k];
+  }
+  const { wb, hinweise } = berechtigteErmitteln(d);
+  d.berechtigte = wb;
+  d.hinweise = hinweise;
+  if (!d.anteile.length) d.hinweise.push("Keine Übernahme von Geschäftsanteilen erkannt. Bitte die Gründungsurkunde laden oder die Gesellschafter von Hand eintragen.");
+  return d;
+}
