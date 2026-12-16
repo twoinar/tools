@@ -13,6 +13,7 @@ nur über das Web-Formular (Angular-Material-Stepper `/eintragung/eintragungsstr
   Schritt 1 (Rechtseinheit, auch „in Gründung“), Schritt 3 (Datum von, tatsächlich/fiktiv) und je Person Schritt 4.
   Felder werden über ihre Beschriftung (mat-label/Platzhalter) gefunden, mat-selects über das Overlay
   (`.cdk-overlay-container mat-option`) nach Optionstext. Schritt 2, PDF-Upload und Absenden bleiben von Hand.
+  Das Fenster lässt sich an der blauen Kopfzeile verschieben und mit „–“ einklappen (Lage bleibt bis zum Neuladen).
   `testdaten/mock-formular.html` bildet die Felder (Stand 16.12.2026) zum Testen nach.
 - Lesezeichen „TR Felder auslesen“ (`js/lesezeichen.js`): liest nur Feldbezeichnungen, keine Eingaben – für den Fall,
   dass das Register sein Formular ändert.

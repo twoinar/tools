@@ -226,9 +226,45 @@ function trAusfuellen() {
     const box = document.createElement("div");
     box.id = "tr-ausfuellen";
     box.setAttribute("style", "position:fixed;z-index:2147483647;bottom:16px;right:16px;width:340px;max-height:80vh;overflow:auto;background:#fff;color:#000;border:2px solid #1f5f99;border-radius:8px;padding:10px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.3)");
+    // Kopfzeile: zum Verschieben ziehen, "–" klappt das Fenster ein
     const kopf = document.createElement("div");
-    kopf.textContent = `Ausfüllen: ${d.firma}`;
-    kopf.setAttribute("style", "font-weight:600;margin-bottom:6px");
+    kopf.setAttribute("style", "display:flex;align-items:center;gap:6px;font-weight:600;margin:-10px -10px 6px;padding:6px 10px;background:#1f5f99;color:#fff;cursor:move;user-select:none;border-radius:5px 5px 0 0");
+    kopf.title = "Zum Verschieben ziehen";
+    const titel = document.createElement("span");
+    titel.textContent = `Ausfüllen: ${d.firma}`;
+    titel.setAttribute("style", "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap");
+    const mini = document.createElement("button");
+    mini.textContent = "–";
+    mini.title = "Einklappen / Aufklappen";
+    mini.setAttribute("style", "flex:none;width:26px;padding:0 4px;font-weight:700;cursor:pointer;background:#fff;color:#1f5f99;border:0;border-radius:3px");
+    const inhalt = document.createElement("div");
+    mini.onclick = (e) => {
+      e.stopPropagation();
+      const zu = inhalt.style.display !== "none";
+      inhalt.style.display = zu ? "none" : "";
+      mini.textContent = zu ? "+" : "–";
+      box.style.width = zu ? "220px" : "340px";
+      kopf.style.marginBottom = zu ? "-10px" : "6px";
+      kopf.style.borderRadius = zu ? "5px" : "5px 5px 0 0";
+      window.__trMini = zu;
+    };
+    kopf.append(titel, mini);
+    kopf.addEventListener("pointerdown", (e) => {
+      if (e.target === mini) return;
+      const r = box.getBoundingClientRect();
+      const dx = e.clientX - r.left, dy = e.clientY - r.top;
+      kopf.setPointerCapture(e.pointerId);
+      const ziehen = (ev) => {
+        const x = Math.max(0, Math.min(innerWidth - 60, ev.clientX - dx));
+        const y = Math.max(0, Math.min(innerHeight - 30, ev.clientY - dy));
+        box.style.inset = `${y}px auto auto ${x}px`;
+        window.__trPos = box.style.inset;
+      };
+      const los = () => { kopf.removeEventListener("pointermove", ziehen); kopf.removeEventListener("pointerup", los); };
+      kopf.addEventListener("pointermove", ziehen);
+      kopf.addEventListener("pointerup", los);
+      e.preventDefault();
+    });
     const knopf = (text, fn) => {
       const b = document.createElement("button");
       b.textContent = text;
@@ -239,9 +275,12 @@ function trAusfuellen() {
     protokoll = document.createElement("div");
     protokoll.setAttribute("style", "margin-top:6px;border-top:1px solid #ccc;padding-top:6px");
     const zu = knopf("Schließen", () => { box.remove(); delete window.__trDaten; });
-    box.append(kopf, knopf("Schritt 1: Gesellschaft", () => schritt1(d)), knopf("Schritt 3: Zeitraum und Art", () => schritt3(d)),
+    inhalt.append(knopf("Schritt 1: Gesellschaft", () => schritt1(d)), knopf("Schritt 3: Zeitraum und Art", () => schritt3(d)),
       ...d.personen.map((p, i) => knopf(`Schritt 4: ${i + 1}. ${[p.vorname, p.nachname].join(" ")}`, () => person(p, d))), protokoll, zu);
+    box.append(kopf, inhalt);
     anzeigen(box);
+    if (window.__trPos) box.style.inset = window.__trPos;
+    if (window.__trMini) mini.click();
   }
 
   function datenPruefen(text) {
