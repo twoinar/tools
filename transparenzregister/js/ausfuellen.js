@@ -151,8 +151,23 @@ function trAusfuellen() {
     const r = document.querySelector(`input[type=radio][value="${wert}"]`);
     if (r) { r.click(); log(`Art: ${d.fiktiv ? "fiktiv" : "tatsächlich"} wirtschaftlich Berechtigte`); } else log("Art der wirtschaftlich Berechtigten: nicht gefunden", false);
   }
+  // Personenmaske öffnen: Ist kein leeres Vornamen-Feld sichtbar, den Hinzufügen-Knopf des Registers klicken
+  async function personenmaske() {
+    const leer = () => { const f = feld("Alle Vornamen", "Vorname"); return f && !f.value ? f : null; };
+    if (leer()) return true;
+    const knoepfe = [...document.querySelectorAll("button, [role=button], a")].filter((b) => sichtbar(b) && !b.closest("#tr-ausfuellen"));
+    const k = knoepfe.find((b) => /wirtschaftlich\s+berechtigte\w*\s+(hinzuf|erfass|anleg)/i.test(b.textContent))
+      || knoepfe.find((b) => /(hinzuf|erfassen|anlegen|neue[rn]? (person|berechtigte))/i.test(b.textContent))
+      || knoepfe.find((b) => /^\s*(add|person_add|add_circle\w*)\b/i.test(b.textContent));
+    if (!k) return false;
+    k.click();
+    for (let i = 0; i < 30; i++) { await warte(100); if (leer()) { await warte(200); oben(); return true; } }
+    return false;
+  }
+
   async function person(p, d) {
     protokoll.replaceChildren();
+    if (!(await personenmaske())) log("Eingabemaske für die Person nicht gefunden – bitte „hinzufügen“ im Register klicken und den Knopf erneut drücken", false);
     if (p.titel) await setze("auswahl", "Titel", ["Titel"], p.titel);
     await setze("text", "Alle Vornamen", ["Alle Vornamen", "Vorname"], p.vorname);
     await setze("text", "Nachname", ["Nachname"], p.nachname);
@@ -181,8 +196,33 @@ function trAusfuellen() {
   }
 
   // ---------- Fenster ----------
-  function fenster(d) {
+  // Das Fenster liegt als Popover in der obersten Ebene; öffnet das Register einen Dialog, wird es wieder nach oben geholt.
+  let box = null;
+  function oben() {
+    if (!box || !box.isConnected || !box.showPopover) return;
+    try { box.hidePopover(); } catch { /* */ }
+    try { box.showPopover(); } catch { /* */ }
+  }
+  let ebenen = 0;
+  function wachen() {
+    const zahl = () => document.querySelectorAll(".cdk-overlay-pane, dialog[open], mat-dialog-container, [role=dialog]").length;
+    ebenen = zahl();
+    const t = setInterval(() => {
+      if (!box || !box.isConnected) return clearInterval(t);
+      const z = zahl();
+      if (z > ebenen) oben();
+      ebenen = z;
+    }, 400);
+  }
+  function anzeigen(neu) {
     document.getElementById("tr-ausfuellen")?.remove();
+    box = neu;
+    if (box.showPopover) { box.setAttribute("popover", "manual"); box.style.margin = "0"; box.style.inset = "auto 16px 16px auto"; }
+    document.body.append(box);
+    if (box.showPopover) box.showPopover();
+    wachen();
+  }
+  function fenster(d) {
     const box = document.createElement("div");
     box.id = "tr-ausfuellen";
     box.setAttribute("style", "position:fixed;z-index:2147483647;bottom:16px;right:16px;width:340px;max-height:80vh;overflow:auto;background:#fff;color:#000;border:2px solid #1f5f99;border-radius:8px;padding:10px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.3)");
@@ -201,7 +241,7 @@ function trAusfuellen() {
     const zu = knopf("Schließen", () => { box.remove(); delete window.__trDaten; });
     box.append(kopf, knopf("Schritt 1: Gesellschaft", () => schritt1(d)), knopf("Schritt 3: Zeitraum und Art", () => schritt3(d)),
       ...d.personen.map((p, i) => knopf(`Schritt 4: ${i + 1}. ${[p.vorname, p.nachname].join(" ")}`, () => person(p, d))), protokoll, zu);
-    document.body.append(box);
+    anzeigen(box);
   }
 
   function datenPruefen(text) {
@@ -219,7 +259,6 @@ function trAusfuellen() {
     try { d = datenPruefen(await navigator.clipboard.readText()); } catch { /* keine Berechtigung oder andere Daten */ }
     if (d) { window.__trDaten = d; return fenster(d); }
     // Zwischenablage nicht lesbar: Feld zum Einfügen anbieten
-    document.getElementById("tr-ausfuellen")?.remove();
     const box = document.createElement("div");
     box.id = "tr-ausfuellen";
     box.setAttribute("style", "position:fixed;z-index:2147483647;bottom:16px;right:16px;width:340px;background:#fff;color:#000;border:2px solid #1f5f99;border-radius:8px;padding:10px;font:13px system-ui,sans-serif");
@@ -230,7 +269,7 @@ function trAusfuellen() {
       try { const j = datenPruefen(ta.value); window.__trDaten = j; fenster(j); } catch { ta.style.borderColor = "#b42318"; }
     });
     box.append(ta);
-    document.body.append(box);
+    anzeigen(box);
     ta.focus();
   }
   start();
