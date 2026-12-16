@@ -49,31 +49,59 @@ function trAusfuellen() {
     e.dispatchEvent(new Event("blur", { bubbles: true }));
     e.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
   }
-  async function auswaehlen(e, ...wuensche) {
+  function optionenSuchen(e) {
+    // Angular CDK legt das Auswahlfenster je nach Version in .cdk-overlay-container oder als Popover
+    // neben das Feld; daher zuerst über aria-controls, sonst alle sichtbaren Optionen der Seite.
+    const id = e.getAttribute("aria-controls") || e.getAttribute("aria-owns");
+    const panel = id && document.getElementById(id);
+    let liste = panel ? [...panel.querySelectorAll("mat-option, [role=option]")] : [];
+    if (!liste.length) liste = [...document.querySelectorAll("mat-option, [role=option]")].filter((o) => sichtbar(o) && !o.closest("#tr-ausfuellen"));
+    return liste;
+  }
+  const offen = (e) => e.getAttribute("aria-expanded") === "true";
+  async function oeffnen(e) {
     const ausloeser = e.querySelector(".mat-mdc-select-trigger") || e;
-    ausloeser.click();
-    let optionen = [];
-    for (let i = 0; i < 20 && !optionen.length; i++) {
-      await warte(100);
-      optionen = [...document.querySelectorAll(".cdk-overlay-container mat-option, .cdk-overlay-container [role=option]")];
+    e.scrollIntoView({ block: "center" });
+    for (const versuch of [
+      () => { ausloeser.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); ausloeser.dispatchEvent(new MouseEvent("mouseup", { bubbles: true })); ausloeser.click(); },
+      () => { e.focus(); e.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", keyCode: 40, altKey: true, bubbles: true })); },
+      () => { e.focus(); e.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true })); },
+    ]) {
+      versuch();
+      for (let i = 0; i < 10; i++) {
+        await warte(100);
+        const o = optionenSuchen(e);
+        if (o.length && (offen(e) || o.some(sichtbar))) return o;
+      }
     }
-    if (!optionen.length) return false;
+    return [];
+  }
+  async function schliessen(e) {
+    if (!offen(e) && !optionenSuchen(e).some(sichtbar)) return;
+    e.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+    await warte(150);
+    if (offen(e)) { (document.querySelector(".cdk-overlay-backdrop") || document.body).click(); await warte(150); }
+  }
+  // gibt { ok, angebot } zurück; angebot = die ersten Optionstexte, falls nichts passte
+  async function auswaehlen(e, ...wuensche) {
+    const optionen = await oeffnen(e);
+    if (!optionen.length) return { ok: false, angebot: "Auswahlliste öffnet sich nicht" };
     let treffer = null;
     for (const w of wuensche.map(norm).filter(Boolean)) {
       treffer = optionen.find((o) => norm(o.textContent) === w)
         || optionen.find((o) => norm(o.textContent).startsWith(w))
-        || optionen.find((o) => norm(o.textContent).includes(w));
+        || optionen.find((o) => new RegExp(`\\b${w}`).test(norm(o.textContent)));
       if (treffer) break;
     }
-    if (treffer && !treffer.classList.contains("mdc-list-item--selected") && treffer.getAttribute("aria-selected") !== "true") treffer.click();
-    await warte(150);
-    // Mehrfachauswahl bleibt offen → schließen
-    if (document.querySelector(".cdk-overlay-container mat-option, .cdk-overlay-container [role=option]")) {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true }));
-      (document.querySelector(".cdk-overlay-backdrop") || {}).click?.();
-      await warte(150);
+    if (treffer && treffer.getAttribute("aria-selected") !== "true") {
+      treffer.scrollIntoView({ block: "nearest" });
+      treffer.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      treffer.click();
     }
-    return !!treffer;
+    await warte(200);
+    const angebot = optionen.slice(0, 8).map((o) => o.textContent.replace(/\s+/g, " ").trim()).join(" · ");
+    await schliessen(e);
+    return { ok: !!treffer, angebot: treffer ? "" : `angeboten: ${angebot}${optionen.length > 8 ? " …" : ""}` };
   }
 
   // ---------- Protokoll im Fenster ----------
@@ -89,8 +117,8 @@ function trAusfuellen() {
     const e = feld(...texte);
     if (!e) return log(`${beschreibung}: Feld nicht gefunden`, false);
     if (art === "auswahl" || e.tagName === "MAT-SELECT" || e.getAttribute("role") === "combobox" && e.tagName !== "INPUT") {
-      const ok = await auswaehlen(e, ...(wuensche || [wert]));
-      return log(`${beschreibung}: ${ok ? wert : `„${wert}“ nicht in der Liste – bitte von Hand wählen`}`, ok);
+      const r = await auswaehlen(e, ...(wuensche || [wert]));
+      return log(`${beschreibung}: ${r.ok ? wert : `„${wert}“ bitte von Hand wählen (${r.angebot})`}`, r.ok);
     }
     tippen(e, String(wert));
     log(`${beschreibung}: ${wert}`);
@@ -113,7 +141,7 @@ function trAusfuellen() {
     await setze("text", "Postleitzahl", ["Postleitzahl"], d.plz);
     await setze("text", "Ort", ["Ort"], d.ort);
     const staat = kandidaten().filter((e) => bezeichnung(e) === "staat");
-    if (staat.length) { log(`Staat: ${(await auswaehlen(staat[0], "Deutschland")) ? "Deutschland" : "bitte von Hand wählen"}`); }
+    if (staat.length) { const r = await auswaehlen(staat[0], "Deutschland"); log(`Staat: ${r.ok ? "Deutschland" : `bitte von Hand wählen (${r.angebot})`}`, r.ok); }
     log("Gründungsurkunde (PDF) bitte selbst hochladen.", false);
   }
   async function schritt3(d) {
@@ -139,8 +167,8 @@ function trAusfuellen() {
       const sel = [...document.querySelectorAll("mat-select")].filter(sichtbar).find((e) => bezeichnung(e) === "art")
         || [...document.querySelectorAll("mat-select")].filter(sichtbar).find((e) => bezeichnung(e).startsWith("art"));
       if (sel) {
-        const ok = await auswaehlen(sel, ...p.artWahl);
-        log(`Art: ${ok ? p.artText : `„${p.artText}“ bitte von Hand wählen`}`, ok);
+        const r = await auswaehlen(sel, ...p.artWahl);
+        log(`Art: ${r.ok ? p.artText : `„${p.artText}“ bitte von Hand wählen (${r.angebot})`}`, r.ok);
         await warte(400);
       } else log("Art: Feld nicht gefunden", false);
       if (p.umfang !== "" && p.umfang != null) await setze("text", "Umfang in Prozent", ["Umfang in Prozent", "Umfang"], p.umfang);

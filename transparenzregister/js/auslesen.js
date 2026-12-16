@@ -229,7 +229,8 @@ function registerLesen(t, d) {
 }
 
 function anschriftLesen(t, d) {
-  const m = t.match(/Geschäftsanschrift(?: der Gesellschaft)?(?: lautet| ist| befindet sich)?:?\s*(?:in\s+)?([^;]*?\d{5}\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s?\([^)]{1,20}\))?)/);
+  // auch "PLZ Ort, Straße Nr." (Straße hinter dem Ort)
+  const m = t.match(/Geschäftsanschrift(?: der Gesellschaft)?(?: lautet| ist| befindet sich)?(?: weiterhin| unverändert| nunmehr)?:?\s*(?:in\s+)?([^;]*?\d{5}\s+[A-ZÄÖÜ][\wäöüßÄÖÜ.\-\/]*(?:\s?\([^)]{1,20}\))?(?:\s*,\s*[A-ZÄÖÜ][^,;]{1,50}?\s\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?(?=[\s.,;]|$))?)/);
   if (m) d.geschaeftsanschrift = m[1].trim();
 }
 
@@ -365,12 +366,17 @@ export function berechtigteErmitteln(d) {
 // "Lindenallee 7a, 15230 Frankfurt (Oder)" -> Straße, Hausnummer, PLZ, Ort
 export function anschriftZerlegen(s) {
   const a = { strasse: "", hausnummer: "", plz: "", ort: "" };
-  const m = String(s || "").match(/^\s*(.+?)\s+(\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?)\s*,\s*(\d{5})\s+(.+?)\s*$/);
-  if (m) [, a.strasse, a.hausnummer, a.plz, a.ort] = m;
-  else {
-    const n = String(s || "").match(/(\d{5})\s+(.+)$/);
-    if (n) [, a.plz, a.ort] = n;
-  }
+  const t = String(s || "").replace(/\s+/g, " ").trim();
+  const n = t.match(/(\d{5})\s+([^,;]+?)\s*(?:,|$)/);
+  if (!n) return a;
+  [, a.plz, a.ort] = n;
+  // Teil vor der PLZ: letztes Komma-Stück ist Straße + Hausnummer ("c/o …, Lindenallee 7a")
+  const vorne = t.slice(0, n.index).replace(/[,\s]+$/, "").replace(/\s+in$/, "").split(/\s*,\s*/).filter(Boolean);
+  let str = vorne.pop() || "";
+  // Straße steht hinter der PLZ ("15230 Frankfurt (Oder), Lindenallee 7")
+  if (!str) str = t.slice(n.index + n[0].length).split(/\s*,\s*/)[0] || "";
+  const m = str.match(/^(.*?\D)\s*(\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?)$/);
+  if (m) { a.strasse = m[1].trim(); a.hausnummer = m[2].replace(/\s+/g, ""); } else a.strasse = str.trim();
   return a;
 }
 
