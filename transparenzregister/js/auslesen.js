@@ -81,6 +81,10 @@ function schluessel(p) {
 // Welche Art von Dokument ist das?
 export function dokumentArt(roh) {
   const t = glaetten(roh);
+  const beurkundet = /\berschien(?:en)?\b|Verhandelt|Musterprotokoll/i.test(t);
+  // Eintragungsnachricht / Registerausdruck erwähnen auch den "Gesellschaftsvertrag" → zuerst prüfen
+  if (!beurkundet && /Eintragungsnachricht|Eintragungsmitteilung|Aktueller Ausdruck|Chronologischer Ausdruck|wurde am .{0,30}eingetragen/i.test(t)) return "eintragung";
+  if (!beurkundet && /zur Eintragung in das Handelsregister|melden? .{0,80}an/.test(t) && /Registergericht|Amtsgericht/.test(t)) return "anmeldung";
   if (/Musterprotokoll|errichten (?:hiermit )?(?:nach § 2 Abs\. 1a GmbHG )?eine Gesellschaft|Gesellschaftsvertrag|Gründung einer Gesellschaft/i.test(t)) return "gruendung";
   if (/zur Eintragung in das Handelsregister|melden? .{0,80}an|Neueintragung|Ersteintragung/.test(t) && /Registergericht|Amtsgericht/.test(t)) return "anmeldung";
   if (/Eintragungsnachricht|Eintragungsmitteilung|wurde .{0,40}eingetragen|Handelsregister B des Amtsgerichts|Aktueller Ausdruck|Chronologischer Ausdruck/i.test(t)) return "eintragung";

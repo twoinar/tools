@@ -6,9 +6,9 @@ import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.8";
+const VERSION = "1.9";
 const $ = (s) => document.querySelector(s);
-const zustand = { dokumente: [], d: null, bearbeitet: false };
+const zustand = { dokumente: [], d: null, bearbeitet: false, pdf: null };
 
 const ARTEN = {
   anteile: "Halten von Kapitalanteilen",
@@ -80,7 +80,10 @@ async function laden(dateien) {
       meldung(`Lese ${datei.name} …`);
       const text = await dateiText(datei);
       if (text.replace(/\s/g, "").length < 200) throw new Error(`${datei.name}: kaum Text gefunden – ist es ein reiner Scan? Bitte die PDF mit Text (aus ARNOtop/Word) verwenden.`);
-      neue.push({ name: datei.name, art: dokumentArt(text), text });
+      const art = dokumentArt(text);
+      neue.push({ name: datei.name, art, text });
+      // Gründungsurkunde als PDF merken: das Lesezeichen lädt sie im Register selbst hoch
+      if (art === "gruendung" && datei.name.toLowerCase().endsWith(".pdf") && !zustand.pdf) zustand.pdf = datei;
     } catch (e) {
       meldung(e.message || `${datei.name} konnte nicht gelesen werden.`, "fehler");
       return;
@@ -136,7 +139,8 @@ function anzeigen() {
   const d = zustand.d;
   $("#bereich").hidden = false;
   const liste = $("#dokumente");
-  liste.replaceChildren(...zustand.dokumente.map((x) => el("li", {}, el("span", { class: "art", text: DOKUMENTARTEN[x.art] || x.art }), x.name)));
+  liste.replaceChildren(...zustand.dokumente.map((x) => el("li", {}, el("span", { class: "art", text: DOKUMENTARTEN[x.art] || x.art }), x.name,
+    zustand.pdf && x.name === zustand.pdf.name ? " – wird vom Lesezeichen im Register hochgeladen" : "")));
 
   $("#hinweise").replaceChildren(...(d.hinweise || []).map((h) => el("p", { class: "hinweis", text: h })));
 
@@ -330,6 +334,12 @@ async function fuerLesezeichen() {
       erlaeuterung: b.sonstiges || "",
     })),
   };
+  if (zustand.pdf) {
+    const bytes = new Uint8Array(await zustand.pdf.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    daten.pdf = { name: zustand.pdf.name, inhalt: btoa(bin) };
+  }
   const text = JSON.stringify(daten);
   try { await navigator.clipboard.writeText(text); } catch {
     const t = el("textarea", {}, text); document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
