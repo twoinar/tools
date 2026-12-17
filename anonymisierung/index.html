@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sicherheitssperre: Nach dem Laden darf die Seite keine Daten senden oder nachladen (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Anonymisieren für Claude</title>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <p class="zurueck"><a href="../">← Tools</a></p>
+  <h1>Anonymisieren für Claude</h1>
+  <p class="unter">Ersetzt Namen, Anschriften, Geburtsdaten, IBAN, Telefon, Grundbuch- und Flurstücksangaben durch Platzhalter wie <code>[Nachname 1]</code>. Den anonymisierten Text geben Sie in Claude; Claudes Antwort übersetzt das Tool wieder zurück. <strong>Alles läuft auf diesem PC; die Seite kann technisch keine Daten senden. Die Zuordnungstabelle bleibt in diesem Browser.</strong></p>
+</header>
+
+<main>
+  <section>
+    <h2>1. Text laden</h2>
+    <div id="ablage" class="ablage" tabindex="0">
+      <p><strong>Word-Datei oder PDF hierher ziehen</strong> oder <label class="knopf">Datei wählen …<input type="file" id="datei" accept=".docx,.pdf,.txt,.odt,.md" hidden></label></p>
+      <p class="hilfe">Word (.docx), PDF mit Text, OpenDocument (.odt) oder Textdatei. Alte .doc-Dateien bitte in Word als .docx speichern. Oder Text unten einfügen (Strg+V).</p>
+    </div>
+    <textarea id="eingabe" rows="9" placeholder="… oder Text hier einfügen"></textarea>
+    <div class="zeile">
+      <button type="button" class="haupt" id="anonymisieren">Anonymisieren</button>
+      <label><input type="checkbox" id="opt-datum" checked> auch sonstige Datumsangaben ersetzen</label>
+      <span id="dateiname" class="dateiname"></span>
+    </div>
+    <p id="meldung1" class="meldung" role="status"></p>
+  </section>
+
+  <section id="pruefen" hidden>
+    <h2>2. Prüfen und ergänzen</h2>
+    <p class="hilfe">Gelb = ersetzt. <strong>Bitte den Text unten durchsehen.</strong> Fehlt etwas, den Begriff in der Vorschau mit der Maus markieren (er erscheint im Feld) und „Hinzufügen“ klicken. Haken weg = Begriff bleibt stehen.</p>
+    <div class="zeile begriff">
+      <label class="breit">Begriff hinzufügen <input id="begriff" placeholder="z. B. Musterhausen oder Max"></label>
+      <label>als <select id="begriff-art">
+        <option>Begriff</option><option>Nachname</option><option>Vorname</option><option>Ort</option><option>Anschrift</option><option>Firma</option><option>Datum</option><option>Flurstück</option>
+      </select></label>
+      <button type="button" id="begriff-neu">Hinzufügen</button>
+    </div>
+    <div id="hinweise" class="hinweise"></div>
+    <div class="zwei">
+      <div>
+        <h3>Vorschau (anonymisiert)</h3>
+        <div id="vorschau" class="vorschau" tabindex="0"></div>
+      </div>
+      <div>
+        <h3>Ersetzt <span id="anzahl" class="leise"></span></h3>
+        <div class="tabelle-box"><table class="liste" id="liste"><thead><tr><th></th><th>Platzhalter</th><th>Original</th><th title="Anzahl Fundstellen">×</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <div class="zeile">
+      <button type="button" class="haupt" id="kopieren">Anonymisierten Text kopieren</button>
+      <label><input type="checkbox" id="opt-hinweis" checked> mit Hinweis für Claude („Platzhalter unverändert lassen“)</label>
+    </div>
+    <div class="zeile">
+      <button type="button" id="word-anon">Als Word-Datei speichern</button>
+      <button type="button" id="schluessel-speichern" title="Zuordnungstabelle als Datei, wie beim Word-Makro – vertraulich">Zuordnung als Datei speichern</button>
+    </div>
+    <p id="meldung2" class="meldung" role="status"></p>
+  </section>
+
+  <section>
+    <h2>3. Claudes Antwort zurückübersetzen</h2>
+    <div class="zeile">
+      <label class="breit">Zuordnung <select id="sitzung"></select></label>
+      <label class="knopf">Zuordnungsdatei laden …<input type="file" id="schluessel-datei" accept=".txt" hidden></label>
+    </div>
+    <textarea id="antwort" rows="8" placeholder="Claudes Antwort hier einfügen (Strg+V)"></textarea>
+    <div class="zeile">
+      <button type="button" class="haupt" id="zurueck">Zurückübersetzen</button>
+    </div>
+    <p id="meldung3" class="meldung" role="status"></p>
+    <div id="ergebnis-bereich" hidden>
+      <div id="ergebnis" class="vorschau"></div>
+      <div class="zeile">
+        <button type="button" class="haupt" id="ergebnis-kopieren">Ergebnis kopieren</button>
+        <button type="button" id="word-ergebnis">Als Word-Datei speichern</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <details>
+      <summary>Gespeicherte Zuordnungen und Ausnahmen</summary>
+      <p class="hilfe">Die Zuordnungen (Platzhalter → echte Daten) liegen nur in diesem Browser auf diesem PC und werden nach 30 Tagen automatisch gelöscht. Der Text selbst wird nicht gespeichert.</p>
+      <ul id="sitzungen" class="sitzungen"></ul>
+      <button type="button" id="alle-loeschen">Alle Zuordnungen jetzt löschen</button>
+      <h3>Nie ersetzen</h3>
+      <p class="hilfe">Begriffe, die das Tool stehen lässt (z. B. der Name des Notars). Hinzufügen über „nie“ in der Liste bei Schritt 2.</p>
+      <ul id="ausnahmen" class="sitzungen"></ul>
+    </details>
+  </section>
+</main>
+<p class="stand-version">Version 1.0 · Stand 17.12.2026</p>
+</body>
+</html>

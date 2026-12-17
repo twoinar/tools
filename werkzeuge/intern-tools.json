@@ -31,6 +31,12 @@
     "mitarbeiter_aus": "boegen/vollzug.html"
   },
   {
+    "ordner": "anonymisierung",
+    "titel": "🕶️ Anonymisieren für Claude",
+    "text": "Namen, Anschriften, Geburtsdaten, IBAN, Grundbuch- und Flurstücksangaben durch Platzhalter ersetzen; Claudes Antwort zurückübersetzen; alles lokal im Browser",
+    "nach": "telefonnotiz"
+  },
+  {
     "url": "https://grundbuch.brandenburg.de/solumstar/anmeldung.htm",
     "titel": "📖 Grundbucheinsicht Brandenburg",
     "text": "Anmeldung zum Grundbuchabruf (SolumSTAR), öffnet im neuen Tab"

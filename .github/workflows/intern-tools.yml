@@ -12,6 +12,7 @@ on:
       - "abschrift/**"
       - "transparenzregister/**"
       - "telefonnotiz/**"
+      - "anonymisierung/**"
       - "werkzeuge/intern-tools.json"
       - "werkzeuge/intern-tools.py"
       - ".github/workflows/intern-tools.yml"
