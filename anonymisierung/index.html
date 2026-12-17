@@ -15,7 +15,7 @@
 <header>
   <p class="zurueck"><a href="../">← Tools</a></p>
   <h1>Anonymisieren für Claude</h1>
-  <p class="unter">Ersetzt Namen, Anschriften, Geburtsdaten, IBAN, Telefon, Grundbuch- und Flurstücksangaben durch Platzhalter wie <code>[Nachname 1]</code>. Den anonymisierten Text geben Sie in Claude; Claudes Antwort übersetzt das Tool wieder zurück. <strong>Alles läuft auf diesem PC; die Seite kann technisch keine Daten senden. Die Zuordnungstabelle bleibt in diesem Browser.</strong></p>
+  <p class="unter">Ersetzt Namen, Anschriften, Geburtsdaten, IBAN, Telefon, Firmen, Banken, Gerichtsorte, UVZ- und Vorgangsnummern, Grundbuch- und Flurstücksangaben, Flächen und Beträge durch Platzhalter wie <code>[Nachname 1]</code>. Den anonymisierten Text geben Sie in Claude; Claudes Antwort übersetzt das Tool wieder zurück. <strong>Alles läuft auf diesem PC; die Seite kann technisch keine Daten senden. Die Zuordnungstabelle bleibt in diesem Browser.</strong></p>
 </header>
 
 <main>
@@ -29,6 +29,7 @@
     <div class="zeile">
       <button type="button" class="haupt" id="anonymisieren">Anonymisieren</button>
       <label><input type="checkbox" id="opt-datum" checked> auch sonstige Datumsangaben ersetzen</label>
+      <label><input type="checkbox" id="opt-zahlen" checked> Beträge und Flächen ersetzen</label>
       <span id="dateiname" class="dateiname"></span>
     </div>
     <p id="meldung1" class="meldung" role="status"></p>
@@ -100,6 +101,6 @@
     </details>
   </section>
 </main>
-<p class="stand-version">Version 1.2 · Stand 17.12.2026</p>
+<p class="stand-version">Version 1.3 · Stand 17.12.2026</p>
 </body>
 </html>

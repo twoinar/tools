@@ -20,7 +20,7 @@ const STOP = new Set(("Notar|Notarin|Notarvertreter|Notarvertreterin|Notariatsve
   // zusätzlich für freien Text
   "Geschäftsführer|Geschäftsführerin|Gesellschafter|Gesellschafterin|Vorstand|Mitglied|Gläubiger|Schuldner|Bank|Sparkasse|" +
   "Amtsgericht|Grundbuch|Grundbuchamt|Notariat|Abteilung|Euro|EUR|Nr|Ausweis|Personalausweis|Reisepass|Staatsangehörigkeit|" +
-  "Deutsch|Deutsche|Deutscher|Deutschland|Ledig|Verheiratet|Geschieden|Verwitwet|Bitte|Sehr|Geehrte|Geehrter|Liebe|Lieber|Mit|Für|Bei|Auf|Aus|Nach").split("|"));
+  "Familie|Deutsch|Deutsche|Deutscher|Deutschland|Ledig|Verheiratet|Geschieden|Verwitwet|Bitte|Sehr|Geehrte|Geehrter|Liebe|Lieber|Mit|Für|Bei|Auf|Aus|Nach").split("|"));
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const PARTIKEL = new Set(["von", "van", "de", "der", "den", "zu", "zur", "vom", "di", "da", "du", "la", "le", "ten", "ter", "dos", "del"]);
@@ -217,7 +217,7 @@ function personenFinden(text, personen) {
   for (let i = 0; i < w.length; i++) {
     const raw = w[i].raw;
     let x = sauber(raw);
-    if (x === "Herr" || x === "Herrn" || x === "Frau") {
+    if (x === "Herr" || x === "Herrn" || x === "Frau" || /^(Familie|Notar|Notarin|Notarvertreter|Notarvertreterin|Notariatsverwalter|Notariatsverwalterin|Notarassessor|Notarassessorin)$/.test(x)) {
       const nm = [];
       let j = i + 1, ende = w[i].e;
       while (j < w.length && nm.length < 5) {
@@ -355,6 +355,49 @@ function muster(text, reg, opt) {
     if (NICHT_ORT.test(m[2].split(/\s/)[0])) return;
     reg.platz("Ort", m[0].replace(/\s+/g, " "));
   });
+  // Urkundenverzeichnis ohne Kürzel: „Nummer 62/2026 P des Urkundenverzeichnisses“, „62/2026 P“
+  alle(/\b(?:Nummer|Nr\.)\s*(\d{1,5}\s?\/\s?20\d{2})(?:\s?[A-Z]{1,2}\b)?\s+(?:des|im)\s+Urkunden(?:verzeichnisses|verzeichnis|rolle)/g, (m) => reg.reg("[UR-Nr.]", m[1], "Urkunde"));
+  alle(/\bUrkunden(?:verzeichnis|rolle)(?:nummer|-Nr\.?|\s+Nr\.?)?\s*:?\s*(\d{1,5}\s?\/\s?20\d{2})/g, (m) => reg.reg("[UR-Nr.]", m[1], "Urkunde"));
+  alle(/\bUVZ-?Nummer\s*:?\s*(\d{1,5}\s?\/\s?20\d{2})/g, (m) => reg.reg("[UR-Nr.]", m[1], "Urkunde"));
+  alle(/(?<![\d\/])(\d{1,5}\s?\/\s?20\d{2})\s?[A-Z]{1,2}\b/g, (m) => reg.reg("[UR-Nr.]", m[1], "Urkunde"));
+  // Vorgangsnummer „VG 40999“, „VG-Nr. 40999“, „Vg.40999“
+  alle(/\bV[Gg]\.?[\s\-:]*(?:Nr\.?\s*)?(\d{3,6})\b/g, (m) => reg.reg("[Vorgang]", m[1], "Urkunde"));
+  // Firmen in Großbuchstaben oder ausgeschrieben
+  const rf2 = "GMBH\\s*&\\s*CO\\.\\s*KG|GMBH|Gesellschaft mit beschränkter Haftung|Aktiengesellschaft|Kommanditgesellschaft|Genossenschaft|Partnerschaftsgesellschaft";
+  alle(new RegExp(`((?:[${GROSS}][${L}\\d&+'’.\\-]*\\s+){0,3}[${GROSS}][${L}\\d&+'’.\\-]*)\\s+(${rf2})(?![${L}])`, "gu"), (m) => {
+    let teile = m[1].split(/\s+/);
+    while (teile.length && (STOP.has(teile[0]) || /^(Firma|Fa\.|Gesellschaft|Name|DIE|DER)$/.test(teile[0]))) teile.shift();
+    if (!teile.length) return;
+    reg.platz("Firma", `${teile.join(" ")} ${m[2]}`.replace(/\s+/g, " "));
+  });
+  // Banken: „Sparkasse Testland“, „Volksbank Musterland eG“, „Mittelbrandenburgische Sparkasse“
+  alle(new RegExp(`\\b((?:[${GROSS}][${L}\\-]+\\s+)?(?:Sparkasse|Kreissparkasse|Stadtsparkasse|Volksbank|Raiffeisenbank|VR-Bank|VR Bank|Landesbank|Investitionsbank)(?:\\s+(?!in\\b|zu\\b|mit\\b)${NAMEZ}){0,3})`, "gu"), (m) => {
+    const w = m[1].trim();
+    if (!/^(Sparkasse|Volksbank|Raiffeisenbank|Landesbank)$/.test(w)) reg.platz("Bank", w);
+  });
+  // Gericht, Sitz, Amtssitz: der Ort
+  alle(new RegExp(`\\b(?:Amtsgerichts?|Landgerichts?|Oberlandesgerichts?|Grundbuchamts?|Grundbuchamtes|Finanzamts?|Finanzamtes)\\s+(?:in\\s+|zu\\s+)?(${NAMEZ}(?:[ \\t-](?:an der|am|im)?[ \\t]?${NAMEZ})?)`, "gu"), (m) => {
+    if (!STOP.has(m[1])) reg.platz("Ort", m[1]);
+  });
+  alle(new RegExp(`\\b(?:Amtssitz|Sitz|Geschäftssitz|Wohnsitz)\\s+(?:in|zu)\\s+(${NAMEZ}(?:[ \\t-]${NAMEZ})?)`, "gu"), (m) => { if (!STOP.has(m[1])) reg.platz("Ort", m[1]); });
+  alle(new RegExp(`\\b(?:Verhandelt|Geschehen|Beurkundet)\\s+(?:zu|in)\\s+(${NAMEZ}(?:[ \\t-]${NAMEZ})?)`, "gu"), (m) => { if (!STOP.has(m[1])) reg.platz("Ort", m[1]); });
+  alle(new RegExp(`\\bGrundbuch(?:\\s+des\\s+Amtsgerichts\\s+${NAMEZ})?\\s+von\\s+(${NAMEZ})`, "gu"), (m) => { if (!STOP.has(m[1])) reg.platz("Gemarkung", m[1]); });
+  // Anschriften ohne Straßen-Endung, aus dem Zusammenhang: vor „, PLZ“, nach „PLZ Ort,“, nach wohnhaft/belegen/Lage/…fläche,
+  const adr = `${NAMEZ}(?:[ \\t]+(?:${NAMEZ}|am|an|im|in|zum|zur|der|die|das|den|dem|des|auf|bei|unter|vor|hinter|alte[nmrs]?|neue[nmrs]?|lange[nmrs]?|hohe[nmrs]?|kleine[nmrs]?|große[nmrs]?|grüne[nmrs]?)){0,4}[ \\t]+${nr}`;
+  const adrOk = (w) => strasse(w) && !STOP.has(w.split(/\s+/)[0]) && !/^(Blatt|Flur|Nr|UVZ|UR|Abteilung|Anlage|Seite|Band|Ziffer|Ziff|Teil|Rang|Paragraph|Absatz|Satz|Jahr|Jahre|Monate|Tage|Euro|EUR)\b/.test(w);
+  for (const re of [
+    new RegExp(`(?<![${L}])(${adr})(?=[ \\t]*,?[ \\t]*(?:D-)?\\d{5}[ \\t]+[${GROSS}])`, "gu"),
+    new RegExp(`(?<!\\d)\\d{5}[ \\t]+${NAMEZ}(?:[ \\t-]${NAMEZ}){0,2}(?:[ \\t]+(?:OT|Ortsteil)[ \\t]+${NAMEZ})?[ \\t]*,[ \\t]*(${adr})(?![${L}\\d])`, "gu"),
+    new RegExp(`\\b(?:wohnhaft(?:[ \\t]+in)?|whft\\.|belegen|gelegen|Lage|Lagebezeichnung|Anschrift|Objektanschrift|Postanschrift|[a-zäöü]fläche|Hof- und Gebäudefläche|Ortsteil|OT)[ \\t]*[:,]?[ \\t]+(${adr})(?![${L}\\d])`, "gu"),
+  ]) alle(re, (m) => { const w = m[1].replace(/\s+/g, " ").trim(); if (adrOk(w)) reg.platz("Anschrift", w); });
+  // Flächen und Beträge
+  if (opt.zahlen) {
+    alle(/(?<![\d.,])(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s?(?:m²|m2|qm|Quadratmeter|ha|Hektar)(?![\w])/g, (m) => reg.platz("Fläche", m[0], m[0].replace(/\s/g, "")));
+    alle(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2}|,-{1,2})?\s?(?:€|EUR|Euro)(?![\w])|(?:€|EUR)\s?\d{1,3}(?:\.\d{3})*(?:,\d{2})?(?![\d])/g, (m) => reg.platz("Betrag", m[0], m[0].replace(/\s/g, "")));
+    alle(/\bin Worten:?\s*([a-zäöüß][a-zäöüß\- ]{5,}?)\s*(?:Euro|EUR)\b/gi, (m) => reg.platz("Betrag in Worten", m[1]));
+  }
+  // Datum in Worten: „siebzehnten Dezember zweitausendsechsundzwanzig“
+  if (opt.datum) alle(new RegExp(`\\b[A-Za-zäöüß]+(?:ten|sten)\\s+(?:${MONATE.join("|")})\\s+(?:zweitausend[a-zäöüß]*|neunzehnhundert[a-zäöüß]*|\\d{4})\\b`, "g"), (m) => reg.platz("Datum", m[0]));
   // Datum (Geburtsdaten haben schon ihren Platzhalter)
   if (opt.datum) alle(DATUM_RE, (m) => reg.platz("Datum", m[0], m[0].replace(/\s/g, "")));
 }
@@ -368,7 +411,7 @@ export function normalisieren(text) {
 
 // erkennt alles und liefert ein Register; ausnahmen = Werte, die nie ersetzt werden
 export function erkennen(text, opt = {}) {
-  opt = { datum: true, ausnahmen: [], ...opt };
+  opt = { datum: true, zahlen: true, ausnahmen: [], ...opt };
   text = normalisieren(text);
   const reg = new Register();
   const personen = [];
@@ -444,9 +487,16 @@ export function zurueck(text, eintraege, marke = false) {
 // Zahl-/Namensreste, die nach dem Anonymisieren noch auffallen
 export function pruefhinweise(anon) {
   const h = new Set();
-  for (const m of anon.matchAll(/(?<![\[\w])\d{5,}(?![\w\]])/g)) h.add(m[0]);
-  for (const m of anon.matchAll(new RegExp(`\\b(?:Herrn?|Frau|geb\\.|geborene|wohnhaft in|wohnhaft)\\s+(${NAMEZ})`, "gu"))) if (!STOP.has(m[1]) && !/^(Dr|Prof|Dipl)$/.test(m[1])) h.add(m[1]);
-  return [...h].slice(0, 30);
+  const frei = (x) => x && !STOP.has(x) && !/^(Dr|Prof|Dipl|Nr|Abs|Ziff|Satz|Seite|Anlage|Abteilung|Teil|Rang|Flur|Blatt|Flurstück|Flurstücke|Paragraph|Artikel|Art|Worten|Folgenden|Zukunft|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)$/.test(x);
+  // längere Zahlen und Nummern mit Schrägstrich
+  for (const m of anon.matchAll(/(?<![\[\w\/.,])(?:\d{4,}|\d{1,6}\/\d{1,4})(?![\w\]\/])/g)) if (!/^(19|20)\d{2}$/.test(m[0])) h.add(m[0]);
+  // Name + Hausnummer (mögliche Anschrift)
+  for (const m of anon.matchAll(new RegExp(`(?<![§\\[\\w])(${NAMEZ}(?:[ \\t]${NAMEZ})?)[ \\t](\\d{1,4}[a-z]?)(?![\\d,\\]\\w]|\\.\\d)`, "gu"))) if (frei(m[1].split(" ")[0])) h.add(m[0]);
+  // Namen und Orte hinter typischen Wörtern
+  for (const m of anon.matchAll(new RegExp(`\\b(?:Herrn?|Frau|geb\\.|geborene|wohnhaft in|wohnhaft|in|aus|nach|bei|zu|von|Firma|Notar|Notarin)[ \\t]+(${NAMEZ})`, "gu"))) if (frei(m[1])) h.add(m[1]);
+  // Wörter ganz in Großbuchstaben (Namen in Urkunden), außer Abkürzungen bis 3 Buchstaben
+  for (const m of anon.matchAll(new RegExp(`(?<![\\[\\w])[${GROSS}]{4,}(?:[ \\t-][${GROSS}]{2,})*(?![\\w\\]])`, "gu"))) if (!/^(GMBH|EUR|IBAN|BIC|BGB|GBO|UVZ|DSGVO|GNOTKG|BEURKG|BNOTO|NOTAR|NOTARIN|URKUNDE|KAUFVERTRAG|TESTAMENT|VOLLMACHT)$/.test(m[0].toUpperCase())) h.add(m[0]);
+  return [...h].slice(0, 40);
 }
 
 // Schlüsseldatei im Format des Word-Makros
