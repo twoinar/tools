@@ -300,9 +300,32 @@ $("#vorschau").addEventListener("mouseup", () => {
   const s = String(window.getSelection() || "").trim();
   if (s && s.length < 120 && !/[\[\]]/.test(s)) { $("#begriff").value = s; $("#begriff").focus(); }
 });
+// „Direkt nach Claude“: auf tools.notariat-woinar.de PDF speichern und im eigenen Claude-Fenster (gleiche Adresse)
+// anhängen – Übergabe über localStorage „claude-anhang“, das Fenster holt sie ab und löscht sie. Anderswo (Kollegen):
+// Text kopieren und claude.ai öffnen. Das Tool selbst sendet nichts.
+const FENSTER = /(^|\.)notariat-woinar\.de$/.test(location.hostname) ? "/claude"
+  : location.hostname === "localhost" ? new URL("../claude-starter/web/claude.html", location.href).href : "";
+function base64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 $("#nach-claude").onclick = async () => {
-  // Das Tool sendet selbst nichts: es kopiert nur und öffnet claude.ai; eingefügt wird von Hand (Strg+V)
-  await kopieren(($("#opt-hinweis").checked ? KLAUDE_HINWEIS + "\n\n" : "") + anonText());
+  if (FENSTER) {
+    const name = `Anonymisiert ${stempel()}.pdf`;
+    const bytes = textPdf(anonText(), kopfAnon());
+    herunterladen(new Blob([bytes], { type: "application/pdf" }), name);
+    try {
+      localStorage.setItem("claude-anhang", JSON.stringify({ name, pdf: base64(bytes), zeit: Date.now(), sitzung: z.id }));
+    } catch {
+      meldung(2, "Die PDF ist zu groß für die Übergabe. Sie liegt im Download-Ordner – bitte im Claude-Fenster von Hand anhängen.", "warnung");
+      return;
+    }
+    window.open(FENSTER, "_blank");
+    meldung(2, "PDF gespeichert und im Claude-Fenster angehängt (neuer Tab): dort nur noch die Anfrage eingeben. Unter Claudes Antwort setzt „Mit echten Daten kopieren“ die Namen wieder ein.", "erfolg");
+    return;
+  }
+  await kopieren((kopfAnon() ? kopfAnon() + "\n\n" : "") + anonText());
   window.open("https://claude.ai/new", "_blank", "noopener");
   meldung(2, "Kopiert und Claude geöffnet: im neuen Tab Strg+V drücken, Auftrag dazuschreiben, Enter. Die Antwort dann unten in Schritt 3 einfügen.", "erfolg");
 };

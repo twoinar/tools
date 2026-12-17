@@ -324,10 +324,18 @@ async function senden() {
   laeuft = true;
   $('text').value = '';
   meldung('');
-  blase('ich', frage);
-  const runde = { frage, antwort: '', quellen: [] };
+  // Anhang aus „Anonymisieren für Claude“ (nur anonymisierte PDF) geht als Dokument mit der ersten Frage
+  const mitAnhang = anhang;
+  let inhalt = frage;
+  if (mitAnhang) {
+    inhalt = [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: mitAnhang.pdf }, title: mitAnhang.name }, { type: 'text', text: frage }];
+    anhang = null;
+    anhangZeigen();
+  }
+  blase('ich', (mitAnhang ? '📎 ' + mitAnhang.name + '\n' : '') + frage);
+  const runde = { frage: (mitAnhang ? `[Anhang: ${mitAnhang.name}, anonymisiert]\n` : '') + frage, antwort: '', quellen: [], sitzung: (mitAnhang && mitAnhang.sitzung) || (runden.length ? runden[runden.length - 1].sitzung : '') };
   runden.push(runde);
-  nachrichten.push({ role: 'user', content: frage });
+  nachrichten.push({ role: 'user', content: inhalt });
   const el = blase('claude', '<p class="denkt">Claude arbeitet …</p>');
   knoepfe();
   try {
@@ -360,6 +368,7 @@ async function senden() {
       break;
     }
     if (!runde.antwort) throw new Error('Keine Antwort erhalten.');
+    if (runde.sitzung) echtKnopf(el, runde);
     speichern();
   } catch (e) {
     // Fehlgeschlagene Runde zurücknehmen, damit der Verlauf für die API gültig bleibt
@@ -368,6 +377,7 @@ async function senden() {
     runden.pop();
     el.innerHTML = `<p class="denkt">Fehler: ${esc(e.message)}</p>`;
     $('text').value = frage;
+    if (mitAnhang) { anhang = mitAnhang; anhangZeigen(); }
   }
   laeuft = false;
   knoepfe();
@@ -762,3 +772,55 @@ fetch('/api/claude').then(r => r.json()).then(d => {
 }).catch(() => { kiAus = 'Claude-Server läuft nicht. Fenster schließen und das Desktop-Symbol neu anklicken.'; $('start-hinweis').textContent = kiAus; })
   .finally(() => { startZeigen(); internLaden().then(startZeigen); });
 fetch('/api/info').then(r => r.json()).then(d => { if (d.nurZiffern === false) nurZiffern = false; }).catch(() => {});
+
+// ------------------------------------------------------------------ Anhang aus „Anonymisieren für Claude“
+// Das Tool unter derselben Adresse legt die ANONYMISIERTE PDF kurz in localStorage ab („claude-anhang“) und öffnet
+// dieses Fenster in einem neuen Tab. Hier wird sie abgeholt (Eintrag sofort gelöscht, nur 10 Minuten gültig) und
+// mit der ersten Frage als Dokument an Claude geschickt. Die Zuordnung (echte Daten) bleibt im Browser; der Knopf
+// „Mit echten Daten kopieren“ setzt sie nur lokal in die Antwort ein, abgelegt wird die anonymisierte Fassung.
+let anhang = null;
+function anhangZeigen() {
+  let el = $('anhang');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'anhang';
+    el.style.cssText = 'margin:0 0 6px;padding:6px 10px;border:1px solid var(--rand);border-radius:8px;background:var(--flaeche);font-size:14px';
+    document.querySelector('#chat .eingabe').before(el);
+  }
+  el.hidden = !anhang;
+  if (!anhang) { if (modul) $('text').placeholder = modul.platzhalter; return; }
+  el.textContent = '📎 ' + anhang.name + ' (anonymisiert) ';
+  const x = document.createElement('button');
+  x.textContent = '✕';
+  x.title = 'Anhang entfernen';
+  x.addEventListener('click', () => { anhang = null; anhangZeigen(); });
+  el.append(x);
+  $('text').placeholder = 'Ihre Anfrage zur angehängten PDF … (Enter = senden)';
+}
+function anhangAbholen() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem('claude-anhang') || 'null'); } catch { /* kaputt */ }
+  if (!a) return;
+  localStorage.removeItem('claude-anhang');
+  if (!a.pdf || !a.name || Date.now() - (a.zeit || 0) > 10 * 60000 || laeuft) return;
+  starten('frage');
+  anhang = a;
+  anhangZeigen();
+  meldung('Die anonymisierte PDF ist angehängt. Bitte nur noch die Anfrage eingeben.');
+}
+function echtKnopf(el, runde) {
+  const b = document.createElement('button');
+  b.textContent = 'Mit echten Daten kopieren';
+  b.title = 'Setzt die echten Namen und Daten aus der Zuordnung dieses Browsers ein und kopiert die Antwort (nur auf diesem PC)';
+  b.addEventListener('click', async () => {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem('anonymisierung.zuordnungen') || '[]').find(x => x.id === runde.sitzung); } catch { /* fehlt */ }
+    if (!s) { meldung('Die Zuordnung ist in diesem Browser nicht mehr vorhanden. Bitte im Tool „Anonymisieren für Claude“ zurückübersetzen.'); return; }
+    let t = runde.antwort;
+    for (const e of [...s.eintraege].sort((x, y) => y.ph.length - x.ph.length)) t = t.split(e.ph).join(e.wert);
+    try { await navigator.clipboard.writeText(t); meldung('Antwort mit echten Daten kopiert, z. B. in Word mit Strg+V einfügen.'); }
+    catch { meldung('Kopieren ging nicht. Bitte im Tool „Anonymisieren für Claude“ zurückübersetzen.'); }
+  });
+  el.append(b);
+}
+anhangAbholen();

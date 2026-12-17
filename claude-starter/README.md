@@ -72,4 +72,4 @@ Protokoll: `%LOCALAPPDATA%\Claude-Starter\protokoll.txt`.
 - `claude.json` – API-Schlüssel, DPAPI-verschlüsselt (nur dieser Windows-Benutzer). Nie ins Repo.
 - `einstellungen.json` – `Ablageordner`, `Vorgangsordner`, `NurZiffern`, `Kartenlink`, `Wertrechner`, `Port`, optional
   `Links` (`boegen`, `tools`, `kosten`, `portal`) für andere Adressen.
-- `web/` – `claude.html`, `claude.js` (Chat, Systemprompts), `aktenvermerk.js` (PDF-Satz mit pdf-lib).
+- `web/` – `claude.html`, `claude.js` (Chat, Systemprompts; Anhang aus „Anonymisieren für Claude“ über localStorage `claude-anhang`, nur anonymisierte PDF, Knopf „Mit echten Daten kopieren“ liest die Zuordnung nur lokal), `aktenvermerk.js` (PDF-Satz mit pdf-lib).
