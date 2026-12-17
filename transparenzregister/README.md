@@ -1,4 +1,10 @@
-# Transparenzregister nach GmbH-Gründung
+# Transparenzregister nach Gründung
+
+Rechtsformen (`FORMEN` in `js/auslesen.js`): GmbH, UG, AG/SE/KGaA, KG, GmbH & Co. KG, OHG, eGbR, PartG, eG, e. V.
+Beteiligung je Form: GmbH/UG Nennbeträge; AG Stückaktien; KG Kommanditeinlagen (Haftsummen) + Hinweis auf Kontrolle
+durch die Komplementär-GmbH; GbR/OHG/PartG Prozentangaben, sonst gleiche Anteile (§ 709 Abs. 3 BGB); eG/e. V. eine
+Stimme je Mitglied → bei mehr als drei Mitgliedern fiktiv der Vorstand. Fiktive wB (§ 3 Abs. 2 S. 5 GwG) je Form:
+Geschäftsführer, Vorstand, geschäftsführende Gesellschafter, Komplementär bzw. Geschäftsführer der Komplementärin.
 
 Liest Gründungsurkunde (Satzungsgründung oder Musterprotokoll), Handelsregisteranmeldung und – nach der
 Eintragung – Eintragungsnachricht bzw. HR-Ausdruck (PDF mit Text, .docx, .txt) und stellt die Angaben für die

@@ -24,7 +24,7 @@ Jedes Tool liegt in einem eigenen Unterordner und läuft vollständig im Browser
   sich die Quelle geändert und das Skript muss angepasst werden; die Kollegen-Bögen bleiben dann unverändert.
   Auf dem Server sind alle Tools unter `/tools/` und der Kostenrechner ohne Login erreichbar; Login nur für
   Tools intern, das Claude-Fenster, `/api/` und Thomas' eigene Bögen unter `/boegen/` (`server/Caddyfile`).
-- `transparenzregister/` – Transparenzregister nach GmbH-Gründung: liest Gründungsurkunde und HR-Anmeldung aus,
+- `transparenzregister/` – Transparenzregister nach Gründung (GmbH, UG, AG, KG, GmbH & Co. KG, OHG, eGbR, PartG, eG): liest Gründungsurkunde und/oder Registeranmeldung aus,
   ermittelt die wirtschaftlich Berechtigten und zeigt ein Datenblatt mit Kopier-Knöpfen für die Mitteilung
   (keine Import-Schnittstelle beim Register; siehe `transparenzregister/README.md`).
 - `abschrift/` – Abschrift vorbereiten (Version 4.3, von Thomas gebaut; ab 4.1 eigene Vorschau mit „Zur Stelle“-Sprung, ab 4.2 Anschriften von Gesellschaften u. ä. nicht vorangehakt, ab 4.3 Anschriften über Zeilenumbruch und Rahmen von Hand verschieben): elektronisch unterschriebene Urkunde
