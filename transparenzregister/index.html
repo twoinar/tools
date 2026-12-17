@@ -6,7 +6,7 @@
 <!-- Sicherheitssperre: Nach dem Laden darf die Seite keine Daten senden oder nachladen (connect-src 'none'). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Transparenzregister nach GmbH-Gründung</title>
+<title>Transparenzregister nach Gründung</title>
 <link rel="stylesheet" href="styles.css">
 <script src="vendor/jszip.min.js"></script>
 <script type="module" src="js/app.js"></script>
@@ -14,7 +14,7 @@
 <body>
 <header class="kein-druck">
   <p class="zurueck"><a href="../">← Tools</a></p>
-  <h1>Transparenzregister nach GmbH-Gründung</h1>
+  <h1>Transparenzregister nach Gründung</h1>
   <p class="unter">Liest Gründungsurkunde und Handelsregisteranmeldung aus und stellt alle Angaben für die Mitteilung an das Transparenzregister zusammen – in der Reihenfolge des Formulars, mit Kopier-Knöpfen. <strong>Alles läuft auf diesem PC; es werden keine Daten übertragen.</strong></p>
 </header>
 
@@ -22,8 +22,8 @@
   <section class="kein-druck">
     <h2>1. Urkunden laden</h2>
     <div id="ablage" class="ablage" tabindex="0">
-      <p><strong>Gründungsurkunde und HR-Anmeldung hierher ziehen</strong> oder <label class="knopf">Dateien wählen …<input type="file" id="datei" accept=".pdf,.docx,.txt,.json" multiple hidden></label></p>
-      <p class="hilfe">PDF mit Text, Word (.docx) oder Text. Nach der Eintragung zusätzlich die Eintragungsnachricht oder den HR-Ausdruck laden – dann wird die HRB-Nummer übernommen. Eine früher gespeicherte Datei „… Transparenzregister.json“ setzt die Arbeit fort.</p>
+      <p><strong>Gründungsurkunde und/oder Registeranmeldung hierher ziehen</strong> oder <label class="knopf">Dateien wählen …<input type="file" id="datei" accept=".pdf,.docx,.txt,.json" multiple hidden></label></p>
+      <p class="hilfe">Für GmbH, UG, AG, GmbH &amp; Co. KG, KG, OHG, GbR (Gesellschaftsregister), Partnerschaft und eG. Bei GbR, OHG und KG genügt die Registeranmeldung. PDF mit Text, Word (.docx) oder Text. Nach der Eintragung zusätzlich die Eintragungsnachricht oder den HR-Ausdruck laden – dann wird die Registernummer übernommen. Eine früher gespeicherte Datei „… Transparenzregister.json“ setzt die Arbeit fort.</p>
     </div>
     <ul id="dokumente" class="dokumente-liste"></ul>
     <p id="meldung" class="meldung" role="status"></p>
@@ -39,24 +39,24 @@
         <legend>Gesellschaft</legend>
         <div class="raster">
           <label class="breit">Firma <input data-feld="firma"></label>
-          <label>Rechtsform <input data-feld="rechtsform"></label>
+          <label>Rechtsform <select id="form"></select></label>
           <label>Sitz <input data-feld="sitz"></label>
           <label class="breit">Inländische Geschäftsanschrift <input data-feld="geschaeftsanschrift"></label>
           <label>Registergericht (Amtsgericht) <input data-feld="registergericht"></label>
           <label>Registerart <input data-feld="registerart"></label>
           <label>Registernummer <input data-feld="registernummer" placeholder="nach Eintragung"></label>
-          <label>UVZ-Nr. Gründung <input data-feld="uvz"></label>
+          <label>UVZ-Nr. <input data-feld="uvz"></label>
           <label>Wirtschaftlich berechtigt seit <input data-feld="ab" type="date"></label>
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Gesellschafter laut Gründungsurkunde</legend>
+        <legend>Gesellschafter / Beteiligte</legend>
         <table class="tabelle" id="anteile">
-          <thead><tr><th>Gesellschafter</th><th>Nennbetrag €</th><th>Anteil</th><th></th></tr></thead>
+          <thead><tr><th>Gesellschafter</th><th id="einheit">Nennbetrag €</th><th>Anteil</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
-        <p class="hilfe">Stammkapital: <input id="stammkapital" class="kurz" inputmode="decimal"> €</p>
+        <p class="hilfe"><span id="bezug-text">Stammkapital (€)</span>: <input id="stammkapital" class="kurz" inputmode="decimal"> <span id="bezug-hilfe">(leer = Summe der Zeilen)</span></p>
         <button type="button" class="klein" id="anteil-neu">+ Gesellschafter</button>
         <button type="button" class="klein" id="neu-ermitteln" title="Berechtigte aus den Anteilen neu ableiten (eigene Änderungen an den Berechtigten gehen verloren)">Berechtigte neu ermitteln</button>
       </fieldset>

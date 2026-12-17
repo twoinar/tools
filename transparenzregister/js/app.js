@@ -1,12 +1,12 @@
-// Oberfläche „Transparenzregister nach GmbH-Gründung“. Liest die Dateien im Browser, nichts verlässt den PC.
+// Oberfläche „Transparenzregister nach Gründung“ (alle Rechtsformen). Liest die Dateien im Browser, nichts verlässt den PC.
 import * as pdfjs from "../vendor/pdf.min.mjs";
-import { auslesen, dokumentArt, berechtigteErmitteln, zahlText, euro, anschriftZerlegen } from "./auslesen.js";
+import { auslesen, dokumentArt, berechtigteErmitteln, zahlText, euro, anschriftZerlegen, FORMEN } from "./auslesen.js";
 import { ausfuellenUrl } from "./ausfuellen.js";
 import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.9";
+const VERSION = "2.0";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null, bearbeitet: false, pdf: null };
 
@@ -16,7 +16,7 @@ const ARTEN = {
   sonstig: "Kontrolle auf sonstige Weise",
   fiktiv: "Fiktiver wirtschaftlich Berechtigter (gesetzlicher Vertreter, § 3 Abs. 2 Satz 5 GwG)",
 };
-const DOKUMENTARTEN = { gruendung: "Gründungsurkunde", anmeldung: "HR-Anmeldung", eintragung: "Eintragung / HR-Ausdruck", sonstiges: "sonstiges Dokument" };
+const DOKUMENTARTEN = { gruendung: "Gründungsurkunde", anmeldung: "Registeranmeldung", eintragung: "Eintragung / Registerausdruck", sonstiges: "sonstiges Dokument" };
 
 function meldung(text, art = "") {
   const el = $("#meldung");
@@ -151,6 +151,11 @@ function anzeigen() {
     i.classList.toggle("leer", !i.value.trim() && !optional);
     i.oninput = () => { d[f] = i.value; i.classList.toggle("leer", !i.value.trim() && !optional); geaendert(); };
   }
+  if (!d.form || !FORMEN[d.form]) d.form = /UG\s*\(/.test(d.firma) ? "ug" : "gmbh";
+  const fw = $("#form");
+  fw.replaceChildren(...Object.entries(FORMEN).map(([k, v]) => el("option", { value: k, text: v.name, selected: k === d.form })));
+  fw.onchange = () => { d.form = fw.value; d.rechtsform = FORMEN[d.form].name; formTexte(); geaendert(); };
+  formTexte();
   const sk = $("#stammkapital");
   sk.value = d.stammkapital ? zahlText(d.stammkapital) : "";
   sk.oninput = () => { d.stammkapital = euro(sk.value) || 0; prozenteNeu(); };
@@ -158,6 +163,13 @@ function anzeigen() {
   anteileZeigen();
   berechtigteZeigen();
   datenblatt();
+}
+
+// Spaltenkopf und Bezugsgröße passend zur Rechtsform
+function formTexte() {
+  const f = zustand.d.form;
+  $("#einheit").textContent = FORMEN[f]?.einheit || "Anteil";
+  $("#bezug-text").textContent = ["gmbh", "ug"].includes(f) ? "Stammkapital (€)" : ["ag", "se", "kgaa"].includes(f) ? "Aktien insgesamt (Stück)" : "Bezugsgröße";
 }
 
 function prozenteNeu() {
@@ -317,15 +329,31 @@ const ART_WAHL = {
   sonstig: ["Kontrolle auf sonstige Weise", "sonstige Weise", "sonstig", "Kontrolle"],
   fiktiv: ["Geschäftsführer", "gesetzlicher Vertreter", "Vertreter"],
 };
+// Optionstexte der Auswahlliste „Rechtsform“ im Register (der erste Treffer gilt); "Sonstige" als Ausweg
+const SONSTIGE = ["Sonstige Rechtsform", "Sonstige", "sonstig", "andere"];
+const RECHTSFORM_WAHL = {
+  gmbh: { wahl: ["Gesellschaft mit beschränkter Haftung", "GmbH"] },
+  ug: { wahl: ["Unternehmergesellschaft", ...SONSTIGE], text: "Unternehmergesellschaft (haftungsbeschränkt)" },
+  ag: { wahl: ["Aktiengesellschaft", "AG"] },
+  se: { wahl: ["Europäische Aktiengesellschaft", "Europaeische Gesellschaft", "SE"] },
+  kgaa: { wahl: ["Kommanditgesellschaft auf Aktien", "KGaA", ...SONSTIGE], text: "Kommanditgesellschaft auf Aktien" },
+  kg: { wahl: ["Kommanditgesellschaft", "KG"] },
+  gmbhcokg: { wahl: ["GmbH & Co. KG", "Kommanditgesellschaft", "KG"] },
+  ohg: { wahl: ["Offene Handelsgesellschaft", "OHG", ...SONSTIGE], text: "Offene Handelsgesellschaft" },
+  egbr: { wahl: ["eingetragene Gesellschaft bürgerlichen Rechts", "Gesellschaft bürgerlichen Rechts", "eGbR", "GbR", ...SONSTIGE], text: "eingetragene Gesellschaft bürgerlichen Rechts (eGbR)" },
+  partg: { wahl: ["Partnerschaftsgesellschaft", "Partnerschaft", ...SONSTIGE], text: "Partnerschaftsgesellschaft" },
+  eg: { wahl: ["eingetragene Genossenschaft", "Genossenschaft"] },
+  ev: { wahl: ["eingetragener Verein", "Verein"] },
+};
 async function fuerLesezeichen() {
   const d = zustand.d;
   const adr = anschriftZerlegen(d.geschaeftsanschrift);
-  const ug = /Unternehmergesellschaft|UG/.test(d.rechtsform + d.firma);
+  const w = RECHTSFORM_WAHL[d.form] || RECHTSFORM_WAHL.gmbh;
   const daten = {
-    marke: "TR-AUSFUELLEN-1", firma: d.firma, sitz: d.sitz, rechtsform: d.rechtsform,
-    // Das Register kennt die UG nicht als eigene Rechtsform → "Sonstige" wählen, Bezeichnung ins Zusatzfeld
-    rechtsformWahl: ug ? ["Unternehmergesellschaft", "Sonstige Rechtsform", "Sonstige", "sonstig", "andere"] : ["Gesellschaft mit beschränkter Haftung", "GmbH"],
-    rechtsformText: ug ? "Unternehmergesellschaft (haftungsbeschränkt)" : "",
+    marke: "TR-AUSFUELLEN-1", firma: d.firma, sitz: d.sitz, rechtsform: FORMEN[d.form]?.name || d.rechtsform,
+    rechtsformWahl: w.wahl,
+    // Kennt das Register die Rechtsform nicht (z. B. UG) → "Sonstige" wählen, Bezeichnung ins Zusatzfeld
+    rechtsformText: w.text || "",
     ...adr, ab: datumDeutsch(d.ab), fiktiv: fiktivMitteilung(d),
     personen: d.berechtigte.map((b) => ({
       titel: b.titel, vorname: b.vorname, nachname: b.nachname, geburtsdatum: datumDeutsch(b.geburtsdatum),
@@ -365,7 +393,7 @@ function speichern() {
     dokumente: zustand.dokumente.map(({ name, art }) => ({ name, art })), d,
   };
   const blob = new Blob([JSON.stringify(daten, null, 1)], { type: "application/json" });
-  const a = el("a", { href: URL.createObjectURL(blob), download: `${d.uvz ? d.uvz.replace("/", "-") + " " : ""}${(d.firma || "GmbH").replace(/[\\/:*?"<>|]/g, "")} Transparenzregister.json` });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `${d.uvz ? d.uvz.replace("/", "-") + " " : ""}${(d.firma || "Gesellschaft").replace(/[\\/:*?"<>|]/g, "")} Transparenzregister.json` });
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

@@ -137,7 +137,8 @@ function trAusfuellen() {
     await setze("auswahl", "Rechtsform", ["Rechtsform"], d.rechtsform, d.rechtsformWahl);
     // "Sonstige Rechtsform" blendet das Feld "Bezeichnung Rechtsform" ein (z. B. für die UG)
     let bez = null;
-    for (let i = 0; i < (d.rechtsformText ? 15 : 1) && !bez; i++) { bez = feld("Bezeichnung Rechtsform"); if (!bez) await warte(100); }
+    const sonstige = d.rechtsformText && /sonstig|andere/i.test(feld("Rechtsform")?.textContent || "");
+    for (let i = 0; i < (sonstige ? 15 : 1) && !bez; i++) { bez = feld("Bezeichnung Rechtsform"); if (!bez) await warte(100); }
     if (bez) { tippen(bez, d.rechtsformText || d.rechtsform); log(`Bezeichnung Rechtsform: ${d.rechtsformText || d.rechtsform}`); }
     await setze("text", "Offizieller Name", ["Offizieller Name"], d.firma);
     await setze("text", "Straße", ["Strasse"], d.strasse);
