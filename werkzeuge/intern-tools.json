@@ -24,6 +24,12 @@
     "nach": "abschrift"
   },
   {
+    "ordner": "telefonnotiz",
+    "titel": "📞 Telefonnotizen",
+    "text": "Telefonnotiz statt Zettel: Anrufer, Rückrufnummer, Anliegen; Liste mit „erledigt“, Ablage auf Y:, mit Vorgangsnummer auch als PDF im Vorgang",
+    "nach": "transparenzregister"
+  },
+  {
     "url": "https://grundbuch.brandenburg.de/solumstar/anmeldung.htm",
     "titel": "📖 Grundbucheinsicht Brandenburg",
     "text": "Anmeldung zum Grundbuchabruf (SolumSTAR), öffnet im neuen Tab"
