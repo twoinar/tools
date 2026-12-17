@@ -1,5 +1,6 @@
 // Oberfläche „Anonymisieren für Claude“. Liest Dateien im Browser; nichts verlässt den PC (CSP connect-src 'none').
 import * as pdfjs from "../vendor/pdf.min.mjs";
+import { textPdf } from "./pdf.js";
 import { erkennen, anwenden, zurueck, pruefhinweise, schluesselText, schluesselLesen, normalisieren, zaehlen, Register, KLAUDE_HINWEIS, PH_RE } from "./anonym.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
@@ -299,12 +300,24 @@ $("#vorschau").addEventListener("mouseup", () => {
   const s = String(window.getSelection() || "").trim();
   if (s && s.length < 120 && !/[\[\]]/.test(s)) { $("#begriff").value = s; $("#begriff").focus(); }
 });
+$("#nach-claude").onclick = async () => {
+  // Das Tool sendet selbst nichts: es kopiert nur und öffnet claude.ai; eingefügt wird von Hand (Strg+V)
+  await kopieren(($("#opt-hinweis").checked ? KLAUDE_HINWEIS + "\n\n" : "") + anonText());
+  window.open("https://claude.ai/new", "_blank", "noopener");
+  meldung(2, "Kopiert und Claude geöffnet: im neuen Tab Strg+V drücken, Auftrag dazuschreiben, Enter. Die Antwort dann unten in Schritt 3 einfügen.", "erfolg");
+};
 $("#kopieren").onclick = async () => {
   const t = ($("#opt-hinweis").checked ? KLAUDE_HINWEIS + "\n\n" : "") + anonText();
   await kopieren(t);
   meldung(2, "Kopiert. Jetzt in Claude einfügen (Strg+V). Claudes Antwort danach unten in Schritt 3 einfügen.", "erfolg");
 };
-$("#word-anon").onclick = () => wordSpeichern(anonText(), `${basisName()} anonymisiert.docx`);
+// Dateien mit anonymisiertem Inhalt bekommen einen neutralen Namen (der Originalname kann echte Namen enthalten)
+const kopfAnon = () => ($("#opt-hinweis").checked ? KLAUDE_HINWEIS : "");
+$("#word-anon").onclick = () => wordSpeichern((kopfAnon() ? kopfAnon() + "\n\n" : "") + anonText(), `Anonymisiert ${stempel()}.docx`);
+$("#pdf-anon").onclick = () => {
+  herunterladen(new Blob([textPdf(anonText(), kopfAnon())], { type: "application/pdf" }), `Anonymisiert ${stempel()}.pdf`);
+  meldung(2, "PDF gespeichert (im Download-Ordner). In Claude über die Büroklammer hochladen. Datei und Name enthalten nur Platzhalter.", "erfolg");
+};
 $("#schluessel-speichern").onclick = () => {
   herunterladen(new Blob([schluesselText(z.reg.eintraege)], { type: "text/plain;charset=utf-8" }), `Anonym_${stempel()}.txt`);
   meldung(2, "Zuordnung gespeichert. Achtung: Die Datei enthält die echten Daten – nur lokal aufbewahren, nicht an Claude geben.", "warnung");
