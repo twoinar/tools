@@ -67,10 +67,10 @@ Jedes Tool liegt in einem eigenen Unterordner und läuft vollständig im Browser
   `werkzeuge/intern-tools.py` setzt sie in Tools intern aus dem verschlüsselten `boegen/vollzug.html` ein
   (`mitarbeiter_aus` in `intern-tools.json`), die interne Fassung schreibt sie nach `Telefonnotizen\mitarbeiter.json`,
   woraus auch die öffentliche Fassung liest. Kein Server, keine KI. Nicht auf der öffentlichen Startseite verlinkt.
-- `anonymisierung/` – Anonymisieren für Claude (Version 1.0): Text, Word, PDF oder .odt laden, Namen, Anschriften,
+- `anonymisierung/` – Anonymisieren für Claude (Version 1.1): Text, Word, PDF oder .odt laden, Namen, Anschriften,
   Geburtsdaten, IBAN, Telefon, E-Mail, UR-Nr., Grundbuch-, Flur- und Flurstücksangaben, Firmen und Registernummern durch
   Platzhalter im Schema des Word-Makros Anonymisierung.dotm ersetzen; Prüfansicht mit „Begriff hinzufügen“, Kopieren mit
-  Hinweis für Claude, Rückübersetzung der Antwort (Kopieren oder Word). Zuordnung nur im Browser (30 Tage) oder als
+  Hinweis für Claude, „Direkt nach Claude“ (kopiert und öffnet claude.ai/new; eingefügt wird von Hand), PDF zum Hochladen (eigener PDF-Schreiber, ohne Metadaten, neutraler Dateiname „Anonymisiert <Datum>.pdf“), Rückübersetzung der Antwort (Kopieren oder Word). Zuordnung nur im Browser (30 Tage) oder als
   Schlüsseldatei im Makro-Format. CSP `connect-src 'none'`, Bibliotheken lokal (siehe `anonymisierung/README.md`).
   Wird über `werkzeuge/intern-tools.json` auch nach Tools intern übernommen.
 - Grundbucheinsicht Brandenburg: nur ein Link auf die Anmeldeseite (Karte in Tools intern über den

@@ -16,3 +16,6 @@ einfügen → Claudes Antwort in Schritt 3 einfügen → zurückübersetzt kopie
 - Logik in `js/anonym.js` (ohne DOM), Oberfläche `js/app.js`. Selbsttest mit erfundenen Daten: `node anonymisierung/test.mjs`.
 - Versionszeile steht direkt in `index.html` (`<p class="stand-version">`, Stil in `styles.css`), nicht über `stand.py`,
   weil die CSP keine Inline-Stile erlaubt.
+- 1.1: „Direkt nach Claude“ kopiert und öffnet `https://claude.ai/new` im neuen Tab (das Tool sendet nichts, Einfügen mit Strg+V).
+  „Als PDF speichern“ (`js/pdf.js`, Helvetica/WinAnsi, kein Info-Wörterbuch) und die Word-Datei des anonymisierten Texts
+  heißen neutral `Anonymisiert <JJJJMMTT_HHMM>`, weil der Originalname echte Namen enthalten kann.

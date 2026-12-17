@@ -56,10 +56,12 @@
       </div>
     </div>
     <div class="zeile">
-      <button type="button" class="haupt" id="kopieren">Anonymisierten Text kopieren</button>
+      <button type="button" class="haupt" id="nach-claude" title="Kopiert den anonymisierten Text und öffnet einen neuen Claude-Chat – dort Strg+V und Enter">Direkt nach Claude</button>
+      <button type="button" id="kopieren">Nur kopieren</button>
       <label><input type="checkbox" id="opt-hinweis" checked> mit Hinweis für Claude („Platzhalter unverändert lassen“)</label>
     </div>
     <div class="zeile">
+      <button type="button" id="pdf-anon" title="PDF zum Hochladen in Claude – ohne echte Namen, auch nicht im Dateinamen">Als PDF speichern (zum Hochladen in Claude)</button>
       <button type="button" id="word-anon">Als Word-Datei speichern</button>
       <button type="button" id="schluessel-speichern" title="Zuordnungstabelle als Datei, wie beim Word-Makro – vertraulich">Zuordnung als Datei speichern</button>
     </div>
@@ -98,6 +100,6 @@
     </details>
   </section>
 </main>
-<p class="stand-version">Version 1.0 · Stand 17.12.2026</p>
+<p class="stand-version">Version 1.1 · Stand 17.12.2026</p>
 </body>
 </html>
