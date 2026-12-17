@@ -59,3 +59,6 @@ summary { cursor: pointer; font-weight: 600; }
 [hidden] { display: none !important; }
 .stand-version { font: 12px/1.4 system-ui, sans-serif; color: #80868b; text-align: center; margin: 24px 0 12px; }
 @media print { .stand-version { display: none; } }
+.vorschau mark.pruefen { background: #ffd8a8; outline: 1px solid var(--orange); }
+@media (prefers-color-scheme: dark) { .vorschau mark.pruefen { background: #5a3a00; } }
+.hinweise strong { color: var(--orange); }

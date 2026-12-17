@@ -144,7 +144,7 @@ function anonymisieren() {
   const text = $("#eingabe").value;
   if (!text.trim()) { meldung(1, "Bitte zuerst eine Datei laden oder Text einfügen.", "warnung"); return; }
   z.text = normalisieren(text);
-  z.reg = erkennen(z.text, { datum: $("#opt-datum").checked, ausnahmen: ausnahmen() }).reg;
+  z.reg = erkennen(z.text, { datum: $("#opt-datum").checked, zahlen: $("#opt-zahlen").checked, ausnahmen: ausnahmen() }).reg;
   z.id = String(Date.now());
   $("#pruefen").hidden = false;
   zeigePruefung();
@@ -158,7 +158,14 @@ const anonText = () => anwenden(z.text, z.reg.eintraege);
 function zeigePruefung() {
   const anon = anonText();
   const phs = new Set(z.reg.eintraege.filter((e) => e.aktiv).map((e) => e.ph));
-  $("#vorschau").innerHTML = esc(anon).replace(PH_RE, (m) => (phs.has(m) ? `<mark>${m}</mark>` : m));
+  const h = pruefhinweise(anon);
+  let html = esc(anon).replace(PH_RE, (m) => (phs.has(m) ? `<mark>${m}</mark>` : m));
+  // mögliche Reste orange markieren (nur außerhalb der gelben Platzhalter)
+  if (h.length) {
+    const re = new RegExp(h.map((x) => esc(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|"), "g");
+    html = html.split(/(<mark>[^<]*<\/mark>)/).map((t) => (t.startsWith("<mark>") ? t : t.replace(re, (m) => `<mark class="pruefen">${m}</mark>`))).join("");
+  }
+  $("#vorschau").innerHTML = html;
   const tb = $("#liste tbody");
   tb.innerHTML = "";
   for (const e of z.reg.eintraege) {
@@ -192,9 +199,10 @@ function zeigePruefung() {
   $("#anzahl").textContent = `(${z.reg.eintraege.filter((e) => e.aktiv).length})`;
   const hw = $("#hinweise");
   hw.innerHTML = "";
-  const h = pruefhinweise(anon);
   if (h.length) {
-    hw.append("Bitte prüfen – noch im Text: ");
+    const t = document.createElement("strong");
+    t.textContent = `⚠ Bitte prüfen: ${h.length} mögliche Reste (orange markiert). Klick = ersetzen, sonst stehen lassen: `;
+    hw.append(t);
     for (const x of h) {
       const b = document.createElement("button");
       b.className = "klein";
@@ -294,6 +302,7 @@ document.addEventListener("drop", (e) => e.preventDefault());
 $("#anonymisieren").onclick = anonymisieren;
 $("#eingabe").addEventListener("input", () => { z.datei = ""; $("#dateiname").textContent = ""; });
 $("#opt-datum").onchange = () => { if (z.reg) anonymisieren(); };
+$("#opt-zahlen").onchange = () => { if (z.reg) anonymisieren(); };
 $("#begriff-neu").onclick = () => begriffHinzu($("#begriff").value, $("#begriff-art").value);
 $("#begriff").addEventListener("keydown", (e) => { if (e.key === "Enter") begriffHinzu($("#begriff").value, $("#begriff-art").value); });
 $("#vorschau").addEventListener("mouseup", () => {

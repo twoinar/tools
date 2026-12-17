@@ -24,3 +24,9 @@ einfügen → Claudes Antwort in Schritt 3 einfügen → zurückübersetzt kopie
   das sie abholt, sofort löscht (gültig 10 min) und mit der ersten Frage als `document` an die API schickt. Unter der Antwort
   „Mit echten Daten kopieren“ (liest `anonymisierung.zuordnungen` dieses Browsers, nur lokal; abgelegt wird die anonymisierte
   Fassung). Auf anderen Adressen (Kollegen) weiter: Text kopieren und claude.ai öffnen.
+- 1.3 (Praxistest 17.12.): zusätzlich erkannt – Anschriften ohne Straßen-Endung aus dem Zusammenhang (vor „, PLZ“,
+  nach „PLZ Ort,“, nach wohnhaft/belegen/Lage/…fläche/OT), Firmen in Großbuchstaben und ausgeschrieben („Gesellschaft mit
+  beschränkter Haftung“), Banken, Orte von Gericht/Sitz/Amtssitz/„Verhandelt zu“, „Grundbuch … von X“, UVZ ohne Kürzel
+  („Nummer 62/2026 P des Urkundenverzeichnisses“, „62/2026 P“), „VG 40999“, Datum in Worten, Notar und „Familie X“ wie
+  Personen, Flächen (m², qm, ha) und Beträge (€, EUR, „in Worten“; abschaltbar). Prüfhinweise: Name + Hausnummer,
+  Großbuchstaben-Wörter, längere Zahlen, Wörter nach in/aus/bei/zu … – orange in der Vorschau. Test: `testdaten/praxis-test.txt`.
