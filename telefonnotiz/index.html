@@ -180,7 +180,7 @@ async function vorgaenge({ neu = false, fragen = true } = {}) {
   let h = neu ? null : (vorgaengeHandle || await idbGet("vorgaenge"));
   if (!h && !neu) {
     const f = (await fremdeOrdner()).find(x => x.name === "Vorgänge");
-    if (f) { h = f; await idbSet("vorgaenge", h); }
+    if (f) { h = f; await idbSet("vorgaenge", h); vorgaengeHandle = h; ablageZeigen(); }
   }
   if (h) {
     vorgaengeHandle = h;
