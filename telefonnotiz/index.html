@@ -66,12 +66,12 @@
 <body>
 <main>
   <h1>📞 Telefonnotizen</h1>
-  <p class="unter">Telefonnotiz statt Zettel: Die Notiz wird als Datei im Büro gespeichert (z. B. Y:\Telefonnotizen) und erscheint in der Liste des Empfängers. Nichts wird ins Internet hochgeladen.</p>
+  <p class="unter">Telefonnotiz statt Zettel: Die Notiz wird als Datei im Büro gespeichert (Y:\Vorgänge\Telefonnotizen) und erscheint in der Liste des Empfängers. Nichts wird ins Internet hochgeladen.</p>
 
   <div class="kopf">
     <label>Ich bin: <input type="text" id="ich" list="namen" placeholder="Ihr Name" style="width:170px"></label>
     <span id="ablageInfo"></span>
-    <span id="vorgaengeInfo"></span>
+    <span id="vorgaengeInfo" hidden></span>
   </div>
   <datalist id="namen"></datalist>
   <div class="leiste" id="zugriff" hidden><span id="zugriffText" style="flex:1 1 320px"></span><button type="button" class="neben" id="zugriffKnopf">Ordnerzugriff erlauben</button></div>
@@ -88,7 +88,7 @@
       <div class="feld"><span>Für</span><input type="text" id="fuer" list="namen" required placeholder="z. B. Herr Woinar"></div>
       <div class="feld"><span>Anrufer</span><input type="text" id="anrufer" required placeholder="Name, ggf. Firma oder Bank"></div>
       <div class="feld"><span>Rückrufnummer</span><input type="tel" id="telefon" placeholder="Telefonnummer"></div>
-      <div class="feld"><span>Vorgangsnummer</span><input type="text" id="vorgang" placeholder="falls bekannt, z. B. 12345 – dann auch als PDF in Y:\Vorgänge" inputmode="numeric"></div>
+      <div class="feld"><span>Vorgangsnummer</span><input type="text" id="vorgang" placeholder="falls bekannt, z. B. 12345 – dann auch als PDF in den Vorgang" inputmode="numeric"></div>
       <div class="feld" style="align-items:start"><span>Anliegen</span><textarea id="anliegen" required placeholder="Worum geht es?"></textarea></div>
       <div class="feld"><span></span>
         <div class="haken">
@@ -123,7 +123,7 @@
 <script>
 "use strict";
 /* Telefonnotizen – alles lokal im Browser.
-   Notizen: je Notiz eine JSON-Datei im gewählten Ordner (z. B. Y:\Telefonnotizen), erledigte in erledigt\<Jahr>.
+   Notizen: je Notiz eine JSON-Datei in Y:\Vorgänge\Telefonnotizen, erledigte in erledigt\<Jahr>.
    Mit Vorgangsnummer zusätzlich „<Nr> Telefonnotiz <Datum> <Uhrzeit> <Anrufer>.pdf“ flach im Ordner Y:\Vorgänge
    (von dort übernimmt „Nebenakten holen“ sie in die ARNOtop-Nebenakte). Kein Server, keine KI.          */
 const $ = id => document.getElementById(id);
@@ -139,70 +139,100 @@ function idb() { return new Promise((ok, err) => { const r = indexedDB.open("tel
 async function idbGet(k) { try { const d = await idb(); return await new Promise(ok => { const r = d.transaction("ordner").objectStore("ordner").get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { return null; } }
 async function idbSet(k, v) { try { const d = await idb(); await new Promise((ok, err) => { const t = d.transaction("ordner", "readwrite"); t.objectStore("ordner").put(v, k); t.oncomplete = ok; t.onerror = () => err(t.error); }); } catch (e) {} }
 
-const ORDNER = {
-  notizen: { titel: "Ablageordner für Telefonnotizen festlegen", text: ["Im nächsten Fenster links <b>Dieser PC</b> und dann das Laufwerk <b>Y:</b> öffnen.", "Den Ordner <b>Telefonnotizen</b> <u>einmal anklicken</u> (nicht hineingehen) und <b>Ordner auswählen</b> drücken. Gibt es ihn noch nicht, oben mit „Neuer Ordner“ anlegen.", "Die Frage des Browsers mit <b>Änderungen zulassen</b> bestätigen."], id: "telefonnotizen" },
-  vorgaenge: { titel: "Ordner Vorgänge festlegen", text: ["Im nächsten Fenster links <b>Dieser PC</b> und dann das Laufwerk <b>Y:</b> öffnen.", "Den Ordner <b>Vorgänge</b> <u>einmal anklicken</u> (nicht hineingehen) und <b>Ordner auswählen</b> drücken.", "Die Frage des Browsers mit <b>Änderungen zulassen</b> bestätigen."], id: "vorgaenge" }
-};
-const handles = { notizen: null, vorgaenge: null };
-function erklaeren(art) {
+/* Nur EIN Ordner: Y:\Vorgänge. Die Notizen liegen in Y:\Vorgänge\Telefonnotizen (legt das Tool selbst an),
+   die PDFs flach in Y:\Vorgänge. Ein Browser darf keinen Pfad vorgeben; deshalb wird ein schon in einem
+   anderen Werkzeug dieser Adresse (Lageplan, Vorgesprächsbogen) gewählter Ordner „Vorgänge“ übernommen –
+   dann genügt ein Klick auf „Zulassen“. Sonst einmal wählen; das Auswahlfenster startet nahe Y:\Vorgänge. */
+const UNTERORDNER = "Telefonnotizen";
+let vorgaengeHandle = null;
+function erklaeren() {
   return new Promise(ok => {
-    $("dlgTitel").textContent = ORDNER[art].titel;
-    $("dlgText").innerHTML = ORDNER[art].text.map(t => "<li>" + t + "</li>").join("");
+    $("dlgTitel").textContent = "Ordner Vorgänge einmal festlegen";
+    $("dlgText").innerHTML = ["Im nächsten Fenster links <b>Dieser PC</b> und dann das Laufwerk <b>Y:</b> öffnen (steht es schon in Y:\\Vorgänge\\…, eine Ebene nach oben).",
+      "Den Ordner <b>Vorgänge</b> <u>einmal anklicken</u> (nicht hineingehen) und <b>Ordner auswählen</b> drücken.",
+      "Die Frage des Browsers mit <b>Änderungen zulassen</b> bestätigen."].map(x => "<li>" + x + "</li>").join("");
     $("dlg").hidden = false;
     const fertig = v => { $("dlg").hidden = true; $("dlgJa").onclick = $("dlgNein").onclick = null; ok(v); };
     $("dlgJa").onclick = () => fertig(true); $("dlgNein").onclick = () => fertig(false);
   });
 }
-async function ordner(art, { neu = false, fragen = true } = {}) {
-  let h = neu ? null : (handles[art] || await idbGet(art));
-  if (h) {
-    handles[art] = h;
-    if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return h;
-    if (!fragen) return null;
-    if ((await h.requestPermission({ mode: "readwrite" })) === "granted") return h;
-    if (!neu) return null;
-  }
-  if (!fragen) return null;
-  if (!kannOrdner) throw new Error("Dieser Browser kann nicht auf Ordner zugreifen. Bitte Edge oder Chrome verwenden.");
-  if (!(await erklaeren(art))) { const e = new Error("abgebrochen"); e.name = "AbortError"; throw e; }
-  h = await window.showDirectoryPicker({ id: ORDNER[art].id, mode: "readwrite" });
-  handles[art] = h; await idbSet(art, h);
-  ablageZeigen(); zugriffPruefen();
-  return h;
-}
-async function ablageZeigen() {
-  if (!kannOrdner) { $("ablageInfo").textContent = imRahmen ? "" : "Dieser Browser kann nicht auf Y: zugreifen – bitte Edge oder Chrome verwenden."; $("vorgaengeInfo").textContent = ""; return; }
-  for (const [art, el, leer] of [["notizen", "ablageInfo", "Ablage Telefonnotizen: noch nicht gewählt"], ["vorgaenge", "vorgaengeInfo", "Vorgänge: wird bei der ersten Notiz mit Vorgangsnummer gewählt"]]) {
-    const h = handles[art] || await idbGet(art); handles[art] = h;
-    const e = $(el);
-    e.innerHTML = (h ? (art === "notizen" ? "Ablage: " : "Vorgänge: ") + "<b>" + esc(h.name) + "</b>" : leer) + ' · <a href="#">' + (h ? "ändern" : "wählen") + "</a>";
-    e.querySelector("a").onclick = async ev => { ev.preventDefault(); try { await ordner(art, { neu: true }); meldung("Ordner gespeichert."); if (art === "notizen") laden(); } catch (x) { if (x.name !== "AbortError") meldung(x.message, "err"); } };
-  }
-}
-
-/* Leiste „Ordnerzugriff erlauben“ (wie im Vollzugsbogen): nach Browser-Neustart fragt Chrome/Edge einmal nach. */
-async function fehlendeZugriffe() {
+// Ordner aus anderen Werkzeugen derselben Adresse lesen – nur vorhandene Datenbanken öffnen, nie neue anlegen.
+async function fremdeOrdner() {
+  const quellen = [["lageplan-schraffur", "ordner", "vorgaenge"], ["vorgespraech", "kv", "ordner2"], ["vorgespraech-maske", "kv", "ordner2"],
+                   ["vorgespraech", "kv", "ordner"], ["vorgespraech-maske", "kv", "ordner"], ["vollzugsbogen", "kv", "ordner"]];
+  let da = [];
+  try { da = (await indexedDB.databases()).map(d => d.name); } catch (e) { return []; }
   const aus = [];
-  for (const art of ["notizen", "vorgaenge"]) {
-    const h = handles[art] || await idbGet(art); handles[art] = h;
-    if (!h) continue;
-    try { if ((await h.queryPermission({ mode: "readwrite" })) !== "granted") aus.push(h); } catch (e) {}
+  for (const [db, store, key] of quellen) {
+    if (!da.includes(db)) continue;
+    try {
+      const d = await new Promise((ok, err) => { const r = indexedDB.open(db); r.onupgradeneeded = () => r.transaction.abort(); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
+      if (d.objectStoreNames.contains(store)) {
+        const h = await new Promise(ok => { const r = d.transaction(store).objectStore(store).get(key); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+        if (h && h.kind === "directory") aus.push(h);
+      }
+      d.close();
+    } catch (e) {}
   }
   return aus;
 }
+async function vorgaenge({ neu = false, fragen = true } = {}) {
+  let h = neu ? null : (vorgaengeHandle || await idbGet("vorgaenge"));
+  if (!h && !neu) {
+    const f = (await fremdeOrdner()).find(x => x.name === "Vorgänge");
+    if (f) { h = f; await idbSet("vorgaenge", h); vorgaengeHandle = h; ablageZeigen(); }
+  }
+  if (h) {
+    vorgaengeHandle = h;
+    if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return h;
+    if (!fragen) return null;
+    if ((await h.requestPermission({ mode: "readwrite" })) === "granted") { ablageZeigen(); zugriffPruefen(); return h; }
+    return null;
+  }
+  if (!fragen) return null;
+  if (!kannOrdner) throw new Error("Dieser Browser kann nicht auf Ordner zugreifen. Bitte Edge oder Chrome verwenden.");
+  if (!(await erklaeren())) { const e = new Error("abgebrochen"); e.name = "AbortError"; throw e; }
+  const start = (await fremdeOrdner())[0];
+  const opt = { id: "vorgaenge", mode: "readwrite" };
+  if (start) opt.startIn = start;
+  try { h = await window.showDirectoryPicker(opt); } catch (e) { if (e.name === "AbortError" || !start) throw e; delete opt.startIn; h = await window.showDirectoryPicker(opt); }
+  if (h.name !== "Vorgänge" && !confirm("Der gewählte Ordner heißt „" + h.name + "“, nicht „Vorgänge“. Trotzdem verwenden?")) { const e = new Error("abgebrochen"); e.name = "AbortError"; throw e; }
+  vorgaengeHandle = h; await idbSet("vorgaenge", h);
+  ablageZeigen(); zugriffPruefen();
+  return h;
+}
+async function notizenOrdner(opt) { const v = await vorgaenge(opt); return v ? v.getDirectoryHandle(UNTERORDNER, { create: true }) : null; }
+async function ablageZeigen() {
+  const e = $("ablageInfo");
+  $("vorgaengeInfo").textContent = "";
+  if (!kannOrdner) { e.textContent = imRahmen ? "" : "Dieser Browser kann nicht auf Y: zugreifen – bitte Edge oder Chrome verwenden."; return; }
+  const h = vorgaengeHandle || await idbGet("vorgaenge"); vorgaengeHandle = h;
+  e.innerHTML = (h ? "Ablage: <b>" + esc(h.name) + "\\" + UNTERORDNER + "</b>, PDFs in den Vorgang" : "Ablage: Y:\\Vorgänge\\" + UNTERORDNER + " (wird beim ersten Speichern einmal bestätigt)")
+    + ' · <a href="#">' + (h ? "ändern" : "jetzt festlegen") + "</a>";
+  e.querySelector("a").onclick = async ev => { ev.preventDefault(); try { if (await vorgaenge({ neu: !!h })) { meldung("Ablage festgelegt."); laden(); } } catch (x) { if (x.name !== "AbortError") meldung(x.message, "err"); } };
+}
+
+/* Leiste „Ordnerzugriff erlauben“ (wie im Vollzugsbogen): nach Browser-Neustart fragt Chrome/Edge einmal nach. */
 async function zugriffPruefen() {
   if (!kannOrdner) return true;
-  const f = await fehlendeZugriffe();
-  $("zugriff").hidden = !f.length;
-  if (f.length) $("zugriffText").innerHTML = "Der Browser hat den Zugriff auf " + f.map(h => "<b>" + esc(h.name) + "</b>").join(" und ") + " noch nicht wieder freigegeben. Bitte einmal auf den Knopf klicken und <b>„Bei jedem Besuch zulassen“</b> wählen.";
-  return !f.length;
+  const h = vorgaengeHandle || await idbGet("vorgaenge"); vorgaengeHandle = h;
+  let fehlt = false;
+  if (h) { try { fehlt = (await h.queryPermission({ mode: "readwrite" })) !== "granted"; } catch (e) {} }
+  $("zugriff").hidden = !fehlt;
+  if (fehlt) $("zugriffText").innerHTML = "Der Browser hat den Zugriff auf <b>" + esc(h.name) + "</b> noch nicht wieder freigegeben. Bitte einmal auf den Knopf klicken und <b>„Bei jedem Besuch zulassen“</b> wählen.";
+  return !fehlt;
 }
 $("zugriffKnopf").onclick = async () => {
-  for (const h of await fehlendeZugriffe()) { try { await h.requestPermission({ mode: "readwrite" }); } catch (e) {} }
+  try { await vorgaenge(); } catch (e) {}
   if (await zugriffPruefen()) { meldung("Ordnerzugriff erlaubt."); laden(); } else meldung("Der Zugriff wurde nicht erlaubt. Bitte erneut klicken oder den Ordner neu wählen.", "err");
 };
 
-/* ---------- Namen ---------- */
+/* ---------- Namen ----------
+   MITARBEITER bleibt in der öffentlichen Fassung leer. Für Tools intern setzt werkzeuge/intern-tools.py die Namen
+   aus dem (verschlüsselten) Vollzugsbogen ein. Diese Fassung schreibt sie zusätzlich nach
+   Y:\Vorgänge\Telefonnotizen\mitarbeiter.json; von dort liest sie jede Fassung – die Namen stehen so nie offen im Netz. */
+const MITARBEITER = /*MITARBEITER*/[]/*MITARBEITER-ENDE*/;
+let namenDatei = [];
 function namenMerken(...n) {
   const alt = JSON.parse(localStorage.getItem("tn-namen") || "[]");
   for (const x of n) { const s = (x || "").trim(); if (s && !alt.includes(s)) alt.push(s); }
@@ -210,12 +240,13 @@ function namenMerken(...n) {
   namenZeigen();
 }
 function namenZeigen(extra = []) {
-  const alle = new Set([...JSON.parse(localStorage.getItem("tn-namen") || "[]"), ...extra].filter(Boolean));
-  $("namen").innerHTML = [...alle].sort((a, b) => a.localeCompare(b, "de")).map(n => '<option value="' + esc(n) + '">').join("");
+  const fest = [...new Set([...MITARBEITER, ...namenDatei])];
+  const rest = new Set([...JSON.parse(localStorage.getItem("tn-namen") || "[]"), ...extra].filter(n => n && !fest.includes(n)));
+  $("namen").innerHTML = fest.concat([...rest].sort((a, b) => a.localeCompare(b, "de"))).map(n => '<option value="' + esc(n) + '">').join("");
 }
 $("ich").value = localStorage.getItem("tn-ich") || "";
 $("ich").onchange = () => { localStorage.setItem("tn-ich", $("ich").value.trim()); namenMerken($("ich").value); zeigen(); };
-$("fuer").value = localStorage.getItem("tn-fuer") || "";
+$("fuer").value = localStorage.getItem("tn-fuer") || "Herr Woinar";
 namenZeigen();
 const gleich = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
 
@@ -306,7 +337,7 @@ $("form").onsubmit = async ev => {
   if (vorgRoh && !vorgang) { meldung("Die Vorgangsnummer enthält unerlaubte Zeichen.", "err"); $("vorgang").focus(); return; }
   $("speichern").disabled = true;
   try {
-    const dir = await ordner("notizen");
+    const dir = await notizenOrdner();
     if (!dir) { meldung("Kein Zugriff auf den Ablageordner – bitte „Ordnerzugriff erlauben“ klicken.", "err"); return; }
     const jetzt = new Date();
     const n = {
@@ -316,7 +347,7 @@ $("form").onsubmit = async ev => {
       ruftWieder: $("ruftWieder").checked, erledigt: false
     };
     let vdir = null;
-    if (vorgang) { try { vdir = await ordner("vorgaenge"); } catch (e) { if (e.name !== "AbortError") throw e; } }
+    if (vorgang) vdir = await vorgaenge();
     let pdfName = "";
     if (vdir) {
       const d = jetzt;
@@ -327,9 +358,9 @@ $("form").onsubmit = async ev => {
     eigene.add(n.id);
     let text = "Notiz für " + (n.fuer || "–") + " gespeichert.";
     if (vdir) {
-      try { await schreiben(vdir, pdfName, notizPdf(n)); text += " PDF im Ordner " + vdir.name + ": " + pdfName; }
+      try { await schreiben(vdir, pdfName, notizPdf(n)); text += " PDF im Vorgang " + vorgang + " abgelegt: " + pdfName; }
       catch (e) { console.error(e); meldung("Notiz gespeichert, aber die PDF für den Vorgang ging nicht: " + (e.message || e), "err"); vdir = null; pdfName = null; }
-    } else if (vorgang) text += " (Ohne PDF im Vorgang – kein Ordner Vorgänge gewählt.)";
+    }
     if (pdfName !== null) meldung(text);
     localStorage.setItem("tn-fuer", n.fuer); namenMerken(n.fuer, ich);
     for (const id of ["anrufer", "telefon", "vorgang", "anliegen"]) $(id).value = "";
@@ -355,11 +386,19 @@ async function jsonLesen(dir) {
   }
   return aus.sort((a, b) => (b.erstellt || "").localeCompare(a.erstellt || ""));
 }
+async function namenAbgleichen(dir) {
+  try { const d = JSON.parse(await (await (await dir.getFileHandle("mitarbeiter.json")).getFile()).text()); if (Array.isArray(d)) namenDatei = d.filter(x => typeof x === "string"); } catch (e) {}
+  if (MITARBEITER.length && JSON.stringify(namenDatei) !== JSON.stringify(MITARBEITER)) {
+    try { await schreiben(dir, "mitarbeiter.json", JSON.stringify(MITARBEITER, null, 2)); namenDatei = MITARBEITER.slice(); } catch (e) {}
+  }
+  namenZeigen();
+}
 async function unterordner(dir, pfad, anlegen) { for (const t of pfad) { try { dir = await dir.getDirectoryHandle(t, { create: anlegen }); } catch (e) { return null; } } return dir; }
 async function laden() {
-  const dir = await ordner("notizen", { fragen: false }).catch(() => null);
+  const dir = await notizenOrdner({ fragen: false }).catch(() => null);
   if (!dir) { zeigen(); return; }
   try {
+    await namenAbgleichen(dir);
     const neu = await jsonLesen(dir);
     const jahr = new Date().getFullYear(); let erl = [];
     for (const j of [jahr, jahr - 1]) { const d = await unterordner(dir, ["erledigt", String(j)], false); if (d) erl = erl.concat(await jsonLesen(d)); }
@@ -400,7 +439,7 @@ function zeigen() {
   const o = offen.filter(passt), e = erledigt.filter(passt);
   const dringend = o.filter(n => n.dringend), rest = o.filter(n => !n.dringend);
   let html = dringend.concat(rest).map(n => karte(n, false)).join("");
-  if (!html) html = '<div class="leer">' + (!handles.notizen ? "Bitte zuerst oben den Ablageordner wählen (z. B. Y:\\Telefonnotizen)." : geladen ? "Keine offenen Telefonnotizen. 🎉" : "Liste wird geladen …") + "</div>";
+  if (!html) html = '<div class="leer">' + (!vorgaengeHandle ? "Noch keine Ablage festgelegt – oben auf „jetzt festlegen“ klicken." : geladen ? "Keine offenen Telefonnotizen. 🎉" : "Liste wird geladen …") + "</div>";
   // Nur neu zeichnen, wenn sich etwas geändert hat; angefangene Vermerke und den Cursor behalten.
   if (html !== zeigen.alt) {
     const werte = {}; let fokus = null;
@@ -422,7 +461,7 @@ function zeigen() {
   if (!$("sListe").hidden && document.visibilityState === "visible") { o.forEach(n => gesehen.add(n.id)); gesehenSpeichern(); }
 }
 async function verschieben(n, zuErledigt, vermerk) {
-  const dir = await ordner("notizen");
+  const dir = await notizenOrdner();
   if (!dir) throw new Error("Kein Zugriff auf den Ablageordner.");
   const jahr = String(new Date((zuErledigt ? null : n.erledigtAm) || Date.now()).getFullYear());
   const erlDir = await unterordner(dir, ["erledigt", jahr], true);
@@ -497,6 +536,6 @@ glockeZeigen();
   setInterval(() => laden(), POLL_MS);
 })();
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.1 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.2 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
