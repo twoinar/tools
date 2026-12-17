@@ -457,12 +457,10 @@ function titelSetzen(n) {
   let an = false;
   blinken = setInterval(() => { an = !an; document.title = an ? "📞 (" + ungelesen + ") Neue Telefonnotiz" : "Telefonnotizen (" + ungelesen + ")"; }, 1200);
 }
-function ton() { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.frequency.value = 660; }, 180); setTimeout(() => { o.stop(); c.close(); }, 400); } catch (e) {} }
-function hinweisNeu(liste) {
-  ton();
+function hinweisNeu(liste) {   // ohne Ton (Wunsch Thomas 17.12.2026)
   if ("Notification" in window && Notification.permission === "granted") {
     for (const n of liste.slice(0, 3)) {
-      try { const x = new Notification((n.dringend ? "DRINGEND – " : "") + "Telefonnotiz: " + n.anrufer, { body: (n.anliegen || "").slice(0, 140) + "\n(von " + (n.von || "–") + ")", tag: n.id, requireInteraction: !!n.dringend }); x.onclick = () => { window.focus(); reiter("liste"); x.close(); }; } catch (e) {}
+      try { const x = new Notification((n.dringend ? "DRINGEND – " : "") + "Telefonnotiz: " + n.anrufer, { body: (n.anliegen || "").slice(0, 140) + "\n(von " + (n.von || "–") + ")", tag: n.id, silent: true, requireInteraction: !!n.dringend }); x.onclick = () => { window.focus(); reiter("liste"); x.close(); }; } catch (e) {}
     }
   }
 }
@@ -499,6 +497,6 @@ glockeZeigen();
   setInterval(() => laden(), POLL_MS);
 })();
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.0 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.1 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
