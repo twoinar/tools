@@ -56,6 +56,13 @@ Jedes Tool liegt in einem eigenen Unterordner und läuft vollständig im Browser
   Versorgungsausgleich ½ des höheren Anrechts, Erb-/Pflichtteilsverzicht, Vollmacht mit § 94, Zustimmung Scheidung 5.000 € u. a.)
   und berechnet Beurkundung, Vollzug, Betreuung, Treuhand, Auslagen und geschätzte Grundbuchkosten. Eine HTML-Datei,
   Eingaben nur im Browser. Wird über `werkzeuge/intern-tools.json` auch nach Tools intern übernommen.
+- `telefonnotiz/` – Telefonnotizen (Version 1.0): Mitarbeiter nehmen Telefonate auf (Für, Anrufer, Rückrufnummer,
+  Vorgangsnummer, Anliegen, dringend / bittet um Rückruf / ruft wieder an). Je Notiz eine JSON-Datei im gewählten Ordner
+  (Y:\Telefonnotizen, File System Access API, Ordner in IndexedDB „telefonnotizen“), erledigte nach `erledigt\<Jahr>\`
+  (mit Vermerk, wer und wann). Mit Vorgangsnummer zusätzlich `<Nr> Telefonnotiz <JJJJ-MM-TT> <HH-MM> <Anrufer>.pdf`
+  flach in Y:\Vorgänge (eigener kleiner PDF-Schreiber, Helvetica/WinAnsi), von dort holt „Nebenakten holen“ sie in die
+  ARNOtop-Nebenakte. Liste prüft alle 20 s auf neue Notizen (Titel blinkt, Ton, auf Wunsch Windows-Benachrichtigung).
+  Kein Server, keine KI. Nicht auf der öffentlichen Startseite verlinkt; über `werkzeuge/intern-tools.json` in Tools intern.
 - Grundbucheinsicht Brandenburg: nur ein Link auf die Anmeldeseite (Karte in Tools intern über den
   `url`-Eintrag in `werkzeuge/intern-tools.json`, Kachel im Claude-Fenster fest in `claude-starter/web/claude.js`).
   Den Grundbuchabruf nie automatisieren, keine Anmeldedaten speichern (Nutzungsbedingungen der OLGe).

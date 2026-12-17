@@ -11,6 +11,7 @@ on:
       - "scheidungsfolgen/**"
       - "abschrift/**"
       - "transparenzregister/**"
+      - "telefonnotiz/**"
       - "werkzeuge/intern-tools.json"
       - "werkzeuge/intern-tools.py"
       - ".github/workflows/intern-tools.yml"

@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefonnotizen</title>
+<style>
+  :root { --text:#1d1d1f; --muted:#5f6368; --bg:#fff; --card:#f5f5f7; --rand:#dadce0; --blau:#0b57d0; --rot:#c5221f; --gruen:#137333; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; color:var(--text); background:var(--bg); }
+  main { max-width:880px; margin:0 auto; padding:14px 16px 30px; }
+  h1 { font-size:22px; margin:6px 0 2px; }
+  .unter { color:var(--muted); margin:0 0 10px; font-size:13px; }
+  .kopf { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:10px 12px; background:var(--card); border-radius:8px; font-size:13px; }
+  .kopf label { display:flex; gap:6px; align-items:center; }
+  .kopf a { color:var(--blau); }
+  .reiter { display:flex; gap:4px; margin:14px 0 0; border-bottom:2px solid var(--rand); }
+  .reiter button { border:0; background:none; padding:9px 16px; font:inherit; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px; }
+  .reiter button.an { color:var(--blau); border-bottom-color:var(--blau); }
+  .zahl { display:inline-block; min-width:20px; padding:0 6px; border-radius:10px; background:var(--rot); color:#fff; font-size:12px; text-align:center; margin-left:4px; }
+  .zahl:empty { display:none; }
+  section { padding-top:14px; }
+  .feld { display:grid; grid-template-columns:150px 1fr; gap:6px 12px; align-items:center; margin-bottom:9px; }
+  .feld > span { color:var(--muted); font-size:14px; }
+  input[type=text], input[type=tel], textarea, select { font:inherit; padding:7px 9px; border:1px solid var(--rand); border-radius:6px; width:100%; background:#fff; color:var(--text); }
+  textarea { min-height:110px; resize:vertical; }
+  .haken { display:flex; flex-wrap:wrap; gap:8px 22px; }
+  .haken label { display:flex; gap:6px; align-items:center; }
+  .haken .dringend { color:var(--rot); font-weight:600; }
+  button.haupt { background:var(--blau); color:#fff; border:0; border-radius:6px; padding:10px 22px; font:inherit; font-weight:600; cursor:pointer; }
+  button.neben { background:#fff; color:var(--blau); border:1px solid var(--rand); border-radius:6px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #msg { margin:10px 0 0; padding:9px 12px; border-radius:6px; font-size:14px; }
+  #msg.ok { background:#e6f4ea; color:var(--gruen); }
+  #msg.err { background:#fce8e6; color:var(--rot); }
+  #msg:empty { display:none; }
+  .leiste { margin:10px 0 0; padding:10px 14px; border-radius:6px; font-size:13px; background:#fef7e0; color:#7a4f01; border:1px solid #f9d77e; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .leiste[hidden] { display:none; }
+  .filter { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:13px; margin-bottom:10px; }
+  .filter input[type=text] { width:220px; padding:5px 8px; }
+  .notiz { border:1px solid var(--rand); border-left:5px solid var(--blau); border-radius:8px; padding:10px 14px; margin:0 0 10px; }
+  .notiz.dringend { border-left-color:var(--rot); background:#fffafa; }
+  .notiz.erledigt { border-left-color:var(--gruen); opacity:.8; }
+  .notiz .zeile1 { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; }
+  .notiz .wer { font-weight:700; font-size:16px; }
+  .notiz .tel { font-weight:600; color:var(--blau); }
+  .notiz .meta { color:var(--muted); font-size:12.5px; }
+  .notiz .text { white-space:pre-wrap; margin:6px 0 4px; }
+  .notiz .vermerk { background:#e8f0fe; border-radius:5px; padding:5px 9px; font-size:13.5px; margin:6px 0 2px; white-space:pre-wrap; }
+  .marke { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:9px; background:#e8eaed; color:#3c4043; }
+  .marke.rot { background:var(--rot); color:#fff; }
+  .marke.neu { background:#fbbc04; color:#202124; }
+  .marke.gruen { background:#e6f4ea; color:var(--gruen); }
+  .knoepfe { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px; }
+  .knoepfe input { flex:1 1 260px; padding:5px 8px; font-size:13px; }
+  .leer { color:var(--muted); padding:14px 0; }
+  details.erl summary { cursor:pointer; color:var(--muted); font-weight:600; margin:16px 0 10px; }
+  #dlg { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:50; display:flex; align-items:center; justify-content:center; }
+  #dlg[hidden] { display:none; }
+  #dlg > div { background:#fff; border-radius:12px; max-width:480px; padding:22px 24px; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  #dlg h3 { margin:0 0 10px; font-size:17px; }
+  #dlg ol { margin:0 0 14px; padding-left:20px; }
+  @media (max-width:600px) { .feld { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>📞 Telefonnotizen</h1>
+  <p class="unter">Telefonnotiz statt Zettel: Die Notiz wird als Datei im Büro gespeichert (z. B. Y:\Telefonnotizen) und erscheint in der Liste des Empfängers. Nichts wird ins Internet hochgeladen.</p>
+
+  <div class="kopf">
+    <label>Ich bin: <input type="text" id="ich" list="namen" placeholder="Ihr Name" style="width:170px"></label>
+    <span id="ablageInfo"></span>
+    <span id="vorgaengeInfo"></span>
+  </div>
+  <datalist id="namen"></datalist>
+  <div class="leiste" id="zugriff" hidden><span id="zugriffText" style="flex:1 1 320px"></span><button type="button" class="neben" id="zugriffKnopf">Ordnerzugriff erlauben</button></div>
+  <div class="leiste" id="rahmen" hidden><span style="flex:1 1 320px">In diesem eingebetteten Fenster kann der Browser nicht auf Y: zugreifen.</span><a id="rahmenLink" target="_blank" rel="noopener">In eigenem Fenster öffnen</a></div>
+
+  <div class="reiter">
+    <button type="button" id="tNeu" class="an">Neue Notiz</button>
+    <button type="button" id="tListe">Liste <span class="zahl" id="zahlOffen"></span></button>
+  </div>
+  <p id="msg"></p>
+
+  <section id="sNeu">
+    <form id="form" autocomplete="off">
+      <div class="feld"><span>Für</span><input type="text" id="fuer" list="namen" required placeholder="z. B. Herr Woinar"></div>
+      <div class="feld"><span>Anrufer</span><input type="text" id="anrufer" required placeholder="Name, ggf. Firma oder Bank"></div>
+      <div class="feld"><span>Rückrufnummer</span><input type="tel" id="telefon" placeholder="Telefonnummer"></div>
+      <div class="feld"><span>Vorgangsnummer</span><input type="text" id="vorgang" placeholder="falls bekannt, z. B. 12345 – dann auch als PDF in Y:\Vorgänge" inputmode="numeric"></div>
+      <div class="feld" style="align-items:start"><span>Anliegen</span><textarea id="anliegen" required placeholder="Worum geht es?"></textarea></div>
+      <div class="feld"><span></span>
+        <div class="haken">
+          <label class="dringend"><input type="checkbox" id="dringend"> dringend</label>
+          <label><input type="checkbox" id="rueckruf" checked> bittet um Rückruf</label>
+          <label><input type="checkbox" id="ruftWieder"> ruft wieder an</label>
+        </div>
+      </div>
+      <div class="feld"><span></span><div><button type="submit" class="haupt" id="speichern">Notiz speichern</button></div></div>
+    </form>
+  </section>
+
+  <section id="sListe" hidden>
+    <div class="filter">
+      <label><input type="checkbox" id="nurMich" checked> nur Notizen für mich</label>
+      <label>Suchen: <input type="text" id="suche" placeholder="Name, Nummer, Vorgang …"></label>
+      <button type="button" class="neben" id="aktualisieren">Aktualisieren</button>
+      <button type="button" class="neben" id="benachrichtigung">🔔 Hinweis bei neuen Notizen</button>
+    </div>
+    <div id="offen"></div>
+    <details class="erl" id="erlBox"><summary>Erledigte Notizen (<span id="zahlErl">0</span>)</summary><div id="erledigt"></div></details>
+  </section>
+</main>
+
+<div id="dlg" hidden><div>
+  <h3 id="dlgTitel">Ablageordner einmal festlegen</h3>
+  <ol id="dlgText"></ol>
+  <p style="margin:0 0 16px;color:#6b6a65;font-size:13px">Das ist nur einmal je PC nötig. Fragt der Browser später „Bei jedem Besuch zulassen“, das bitte wählen.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="neben" id="dlgNein">Abbrechen</button><button type="button" class="haupt" id="dlgJa">Ordner wählen</button></div>
+</div></div>
+
+<script>
+"use strict";
+/* Telefonnotizen – alles lokal im Browser.
+   Notizen: je Notiz eine JSON-Datei im gewählten Ordner (z. B. Y:\Telefonnotizen), erledigte in erledigt\<Jahr>.
+   Mit Vorgangsnummer zusätzlich „<Nr> Telefonnotiz <Datum> <Uhrzeit> <Anrufer>.pdf“ flach im Ordner Y:\Vorgänge
+   (von dort übernimmt „Nebenakten holen“ sie in die ARNOtop-Nebenakte). Kein Server, keine KI.          */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const imRahmen = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+const kannOrdner = "showDirectoryPicker" in window && !imRahmen;
+const POLL_MS = 20000;
+
+function meldung(t, art) { const m = $("msg"); m.textContent = t || ""; m.className = art || "ok"; if (t && art !== "err") setTimeout(() => { if (m.textContent === t) m.textContent = ""; }, 8000); }
+
+/* ---------- gespeicherte Ordner (IndexedDB) ---------- */
+function idb() { return new Promise((ok, err) => { const r = indexedDB.open("telefonnotizen", 1); r.onupgradeneeded = () => r.result.createObjectStore("ordner"); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); }
+async function idbGet(k) { try { const d = await idb(); return await new Promise(ok => { const r = d.transaction("ordner").objectStore("ordner").get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); }); } catch (e) { return null; } }
+async function idbSet(k, v) { try { const d = await idb(); await new Promise((ok, err) => { const t = d.transaction("ordner", "readwrite"); t.objectStore("ordner").put(v, k); t.oncomplete = ok; t.onerror = () => err(t.error); }); } catch (e) {} }
+
+const ORDNER = {
+  notizen: { titel: "Ablageordner für Telefonnotizen festlegen", text: ["Im nächsten Fenster links <b>Dieser PC</b> und dann das Laufwerk <b>Y:</b> öffnen.", "Den Ordner <b>Telefonnotizen</b> <u>einmal anklicken</u> (nicht hineingehen) und <b>Ordner auswählen</b> drücken. Gibt es ihn noch nicht, oben mit „Neuer Ordner“ anlegen.", "Die Frage des Browsers mit <b>Änderungen zulassen</b> bestätigen."], id: "telefonnotizen" },
+  vorgaenge: { titel: "Ordner Vorgänge festlegen", text: ["Im nächsten Fenster links <b>Dieser PC</b> und dann das Laufwerk <b>Y:</b> öffnen.", "Den Ordner <b>Vorgänge</b> <u>einmal anklicken</u> (nicht hineingehen) und <b>Ordner auswählen</b> drücken.", "Die Frage des Browsers mit <b>Änderungen zulassen</b> bestätigen."], id: "vorgaenge" }
+};
+const handles = { notizen: null, vorgaenge: null };
+function erklaeren(art) {
+  return new Promise(ok => {
+    $("dlgTitel").textContent = ORDNER[art].titel;
+    $("dlgText").innerHTML = ORDNER[art].text.map(t => "<li>" + t + "</li>").join("");
+    $("dlg").hidden = false;
+    const fertig = v => { $("dlg").hidden = true; $("dlgJa").onclick = $("dlgNein").onclick = null; ok(v); };
+    $("dlgJa").onclick = () => fertig(true); $("dlgNein").onclick = () => fertig(false);
+  });
+}
+async function ordner(art, { neu = false, fragen = true } = {}) {
+  let h = neu ? null : (handles[art] || await idbGet(art));
+  if (h) {
+    handles[art] = h;
+    if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return h;
+    if (!fragen) return null;
+    if ((await h.requestPermission({ mode: "readwrite" })) === "granted") return h;
+    if (!neu) return null;
+  }
+  if (!fragen) return null;
+  if (!kannOrdner) throw new Error("Dieser Browser kann nicht auf Ordner zugreifen. Bitte Edge oder Chrome verwenden.");
+  if (!(await erklaeren(art))) { const e = new Error("abgebrochen"); e.name = "AbortError"; throw e; }
+  h = await window.showDirectoryPicker({ id: ORDNER[art].id, mode: "readwrite" });
+  handles[art] = h; await idbSet(art, h);
+  ablageZeigen(); zugriffPruefen();
+  return h;
+}
+async function ablageZeigen() {
+  if (!kannOrdner) { $("ablageInfo").textContent = imRahmen ? "" : "Dieser Browser kann nicht auf Y: zugreifen – bitte Edge oder Chrome verwenden."; $("vorgaengeInfo").textContent = ""; return; }
+  for (const [art, el, leer] of [["notizen", "ablageInfo", "Ablage Telefonnotizen: noch nicht gewählt"], ["vorgaenge", "vorgaengeInfo", "Vorgänge: wird bei der ersten Notiz mit Vorgangsnummer gewählt"]]) {
+    const h = handles[art] || await idbGet(art); handles[art] = h;
+    const e = $(el);
+    e.innerHTML = (h ? (art === "notizen" ? "Ablage: " : "Vorgänge: ") + "<b>" + esc(h.name) + "</b>" : leer) + ' · <a href="#">' + (h ? "ändern" : "wählen") + "</a>";
+    e.querySelector("a").onclick = async ev => { ev.preventDefault(); try { await ordner(art, { neu: true }); meldung("Ordner gespeichert."); if (art === "notizen") laden(); } catch (x) { if (x.name !== "AbortError") meldung(x.message, "err"); } };
+  }
+}
+
+/* Leiste „Ordnerzugriff erlauben“ (wie im Vollzugsbogen): nach Browser-Neustart fragt Chrome/Edge einmal nach. */
+async function fehlendeZugriffe() {
+  const aus = [];
+  for (const art of ["notizen", "vorgaenge"]) {
+    const h = handles[art] || await idbGet(art); handles[art] = h;
+    if (!h) continue;
+    try { if ((await h.queryPermission({ mode: "readwrite" })) !== "granted") aus.push(h); } catch (e) {}
+  }
+  return aus;
+}
+async function zugriffPruefen() {
+  if (!kannOrdner) return true;
+  const f = await fehlendeZugriffe();
+  $("zugriff").hidden = !f.length;
+  if (f.length) $("zugriffText").innerHTML = "Der Browser hat den Zugriff auf " + f.map(h => "<b>" + esc(h.name) + "</b>").join(" und ") + " noch nicht wieder freigegeben. Bitte einmal auf den Knopf klicken und <b>„Bei jedem Besuch zulassen“</b> wählen.";
+  return !f.length;
+}
+$("zugriffKnopf").onclick = async () => {
+  for (const h of await fehlendeZugriffe()) { try { await h.requestPermission({ mode: "readwrite" }); } catch (e) {} }
+  if (await zugriffPruefen()) { meldung("Ordnerzugriff erlaubt."); laden(); } else meldung("Der Zugriff wurde nicht erlaubt. Bitte erneut klicken oder den Ordner neu wählen.", "err");
+};
+
+/* ---------- Namen ---------- */
+function namenMerken(...n) {
+  const alt = JSON.parse(localStorage.getItem("tn-namen") || "[]");
+  for (const x of n) { const s = (x || "").trim(); if (s && !alt.includes(s)) alt.push(s); }
+  localStorage.setItem("tn-namen", JSON.stringify(alt.slice(-40)));
+  namenZeigen();
+}
+function namenZeigen(extra = []) {
+  const alle = new Set([...JSON.parse(localStorage.getItem("tn-namen") || "[]"), ...extra].filter(Boolean));
+  $("namen").innerHTML = [...alle].sort((a, b) => a.localeCompare(b, "de")).map(n => '<option value="' + esc(n) + '">').join("");
+}
+$("ich").value = localStorage.getItem("tn-ich") || "";
+$("ich").onchange = () => { localStorage.setItem("tn-ich", $("ich").value.trim()); namenMerken($("ich").value); zeigen(); };
+$("fuer").value = localStorage.getItem("tn-fuer") || "";
+namenZeigen();
+const gleich = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+
+/* ---------- Hilfen ---------- */
+function nummer(s) { s = (s || "").trim().replace(/\//g, "-").replace(/\s+/g, " "); return /^[\p{L}\d][\p{L}\d .\-_]{0,39}$/u.test(s) ? s : ""; }
+function sauber(s) { return (s || "").replace(/[\\/:*?"<>|\x00-\x1F]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, ""); }
+const zwei = n => String(n).padStart(2, "0");
+function datumText(iso) { const d = new Date(iso); return zwei(d.getDate()) + "." + zwei(d.getMonth() + 1) + "." + d.getFullYear() + ", " + zwei(d.getHours()) + ":" + zwei(d.getMinutes()) + " Uhr"; }
+function stempel(d) { return d.getFullYear() + "-" + zwei(d.getMonth() + 1) + "-" + zwei(d.getDate()) + "_" + zwei(d.getHours()) + zwei(d.getMinutes()) + zwei(d.getSeconds()); }
+async function schreiben(dir, name, inhalt) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(inhalt); await w.close(); }
+async function freierName(dir, name) {
+  const p = name.lastIndexOf("."), stamm = name.slice(0, p), end = name.slice(p);
+  for (let i = 1; i < 1000; i++) { const n = i === 1 ? name : stamm + " (" + i + ")" + end; try { await dir.getFileHandle(n); } catch (e) { return n; } }
+  return stamm + " " + Date.now() + end;
+}
+
+/* ---------- PDF (einfach, ohne Bibliothek: Helvetica, WinAnsi) ---------- */
+const HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const W1252 = { "€": 0x80, "‚": 0x82, "„": 0x84, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97, "™": 0x99 };
+function ansi(s) { let o = ""; for (const ch of String(s)) { const c = ch.codePointAt(0); if (W1252[ch]) o += String.fromCharCode(W1252[ch]); else if (c === 9) o += " "; else if (c >= 32 && c < 127 || c >= 160 && c < 256) o += ch; else o += "?"; } return o; }
+function breite(s, gr, fett) { let w = 0; for (const ch of s) { const c = ch.charCodeAt(0); w += c >= 32 && c < 127 ? HW[c - 32] : (c === 0xDF ? 611 : c >= 0xC0 ? 667 : 556); } return w * gr / 1000 * (fett ? 1.06 : 1); }
+function umbrechen(s, gr, fett, max) {
+  const aus = [];
+  for (const absatz of ansi(s).split(/\r?\n/)) {
+    let z = "";
+    for (const wort of absatz.split(" ")) {
+      const t = z ? z + " " + wort : wort;
+      if (breite(t, gr, fett) <= max) { z = t; continue; }
+      if (z) aus.push(z);
+      z = wort;
+      while (breite(z, gr, fett) > max) { let i = z.length; while (i > 1 && breite(z.slice(0, i), gr, fett) > max) i--; aus.push(z.slice(0, i)); z = z.slice(i); }
+    }
+    aus.push(z);
+  }
+  return aus;
+}
+function pdfBauen(bloecke) {
+  const B = 595, H = 842, R = 60, MAX = B - 2 * R;
+  const seiten = [[]]; let y = H - 70;
+  const pdfStr = s => "(" + s.replace(/[\\()]/g, m => "\\" + m) + ")";
+  for (const b of bloecke) {
+    y -= b.abstand || 0;
+    for (const z of umbrechen(b.text, b.gr, b.fett, MAX - (b.einzug || 0))) {
+      if (y < 70) { seiten.push([]); y = H - 70; }
+      seiten[seiten.length - 1].push("BT /" + (b.fett ? "F2" : "F1") + " " + b.gr + " Tf " + (R + (b.einzug || 0)) + " " + y.toFixed(1) + " Td " + pdfStr(z) + " Tj ET");
+      y -= b.gr * 1.4;
+    }
+  }
+  const obj = [];
+  obj[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  obj[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  obj[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  const kids = [];
+  seiten.forEach((inhalt, i) => {
+    const p = 5 + i * 2, c = p + 1, strom = inhalt.join("\n");
+    kids.push(p + " 0 R");
+    obj[p] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + B + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + c + " 0 R >>";
+    obj[c] = "<< /Length " + strom.length + " >>\nstream\n" + strom + "\nendstream";
+  });
+  obj[2] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + kids.length + " >>";
+  let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"; const xref = [];
+  for (let i = 1; i < obj.length; i++) { xref[i] = out.length; out += i + " 0 obj\n" + obj[i] + "\nendobj\n"; }
+  const xs = out.length;
+  out += "xref\n0 " + obj.length + "\n0000000000 65535 f \n";
+  for (let i = 1; i < obj.length; i++) out += String(xref[i]).padStart(10, "0") + " 00000 n \n";
+  out += "trailer\n<< /Size " + obj.length + " /Root 1 0 R >>\nstartxref\n" + xs + "\n%%EOF\n";
+  const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return bytes;
+}
+function hinweise(n) { return [n.dringend && "DRINGEND", n.rueckruf && "bittet um Rückruf", n.ruftWieder && "ruft wieder an"].filter(Boolean).join(" · "); }
+function notizPdf(n) {
+  const b = [{ text: "Telefonnotiz", gr: 18, fett: true }];
+  const zeile = (k, v) => v && b.push({ text: k + ": " + v, gr: 11, abstand: 2 });
+  b.push({ text: "", gr: 6 });
+  zeile("Vorgang", n.vorgang); zeile("Datum", datumText(n.erstellt)); zeile("Aufgenommen von", n.von); zeile("Für", n.fuer);
+  zeile("Anrufer", n.anrufer); zeile("Rückrufnummer", n.telefon); zeile("Hinweise", hinweise(n));
+  b.push({ text: "Anliegen", gr: 12, fett: true, abstand: 14 });
+  b.push({ text: n.anliegen, gr: 11, abstand: 2 });
+  return pdfBauen(b);
+}
+
+/* ---------- Notiz speichern ---------- */
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  const ich = $("ich").value.trim();
+  if (!ich) { meldung("Bitte oben bei „Ich bin“ Ihren Namen eintragen.", "err"); $("ich").focus(); return; }
+  const vorgRoh = $("vorgang").value.trim(), vorgang = nummer(vorgRoh);
+  if (vorgRoh && !vorgang) { meldung("Die Vorgangsnummer enthält unerlaubte Zeichen.", "err"); $("vorgang").focus(); return; }
+  $("speichern").disabled = true;
+  try {
+    const dir = await ordner("notizen");
+    if (!dir) { meldung("Kein Zugriff auf den Ablageordner – bitte „Ordnerzugriff erlauben“ klicken.", "err"); return; }
+    const jetzt = new Date();
+    const n = {
+      id: stempel(jetzt) + "_" + Math.random().toString(36).slice(2, 6), erstellt: jetzt.toISOString(),
+      von: ich, fuer: $("fuer").value.trim(), anrufer: $("anrufer").value.trim(), telefon: $("telefon").value.trim(),
+      vorgang, anliegen: $("anliegen").value.trim(), dringend: $("dringend").checked, rueckruf: $("rueckruf").checked,
+      ruftWieder: $("ruftWieder").checked, erledigt: false
+    };
+    let vdir = null;
+    if (vorgang) { try { vdir = await ordner("vorgaenge"); } catch (e) { if (e.name !== "AbortError") throw e; } }
+    let pdfName = "";
+    if (vdir) {
+      const d = jetzt;
+      pdfName = await freierName(vdir, sauber(vorgang + " Telefonnotiz " + d.getFullYear() + "-" + zwei(d.getMonth() + 1) + "-" + zwei(d.getDate()) + " " + zwei(d.getHours()) + "-" + zwei(d.getMinutes()) + " " + n.anrufer).slice(0, 120) + ".pdf");
+      n.pdf = pdfName;
+    }
+    await schreiben(dir, n.id + ".json", JSON.stringify(n, null, 2));
+    eigene.add(n.id);
+    let text = "Notiz für " + (n.fuer || "–") + " gespeichert.";
+    if (vdir) {
+      try { await schreiben(vdir, pdfName, notizPdf(n)); text += " PDF im Ordner " + vdir.name + ": " + pdfName; }
+      catch (e) { console.error(e); meldung("Notiz gespeichert, aber die PDF für den Vorgang ging nicht: " + (e.message || e), "err"); vdir = null; pdfName = null; }
+    } else if (vorgang) text += " (Ohne PDF im Vorgang – kein Ordner Vorgänge gewählt.)";
+    if (pdfName !== null) meldung(text);
+    localStorage.setItem("tn-fuer", n.fuer); namenMerken(n.fuer, ich);
+    for (const id of ["anrufer", "telefon", "vorgang", "anliegen"]) $(id).value = "";
+    $("dringend").checked = false; $("ruftWieder").checked = false; $("rueckruf").checked = true;
+    $("anrufer").focus();
+    laden();
+  } catch (e) {
+    if (e.name === "AbortError") meldung("Kein Ordner gewählt – nichts gespeichert.", "err");
+    else { console.error(e); meldung("Speichern nicht möglich: " + (e.message || e), "err"); }
+  } finally { $("speichern").disabled = false; }
+};
+
+/* ---------- Liste ---------- */
+let offen = [], erledigt = [], geladen = false;
+const eigene = new Set();
+const gesehen = new Set(JSON.parse(localStorage.getItem("tn-gesehen") || "[]"));
+function gesehenSpeichern() { localStorage.setItem("tn-gesehen", JSON.stringify([...gesehen].slice(-500))); }
+async function jsonLesen(dir) {
+  const aus = [];
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind !== "file" || !/\.json$/i.test(name)) continue;
+    try { const n = JSON.parse(await (await h.getFile()).text()); if (n && n.id) { n._datei = name; aus.push(n); } } catch (e) {}
+  }
+  return aus.sort((a, b) => (b.erstellt || "").localeCompare(a.erstellt || ""));
+}
+async function unterordner(dir, pfad, anlegen) { for (const t of pfad) { try { dir = await dir.getDirectoryHandle(t, { create: anlegen }); } catch (e) { return null; } } return dir; }
+async function laden() {
+  const dir = await ordner("notizen", { fragen: false }).catch(() => null);
+  if (!dir) { zeigen(); return; }
+  try {
+    const neu = await jsonLesen(dir);
+    const jahr = new Date().getFullYear(); let erl = [];
+    for (const j of [jahr, jahr - 1]) { const d = await unterordner(dir, ["erledigt", String(j)], false); if (d) erl = erl.concat(await jsonLesen(d)); }
+    const ich = $("ich").value.trim();
+    const frisch = geladen ? neu.filter(n => !offen.some(o => o.id === n.id) && !eigene.has(n.id) && !gleich(n.von, ich) && (!ich || gleich(n.fuer, ich) || !$("nurMich").checked)) : [];
+    offen = neu; erledigt = erl.sort((a, b) => (b.erledigtAm || "").localeCompare(a.erledigtAm || "")).slice(0, 200);
+    if (!geladen) namenZeigen(neu.concat(erl).flatMap(n => [n.von, n.fuer]));
+    geladen = true;
+    if (frisch.length) hinweisNeu(frisch);
+  } catch (e) { console.error(e); meldung("Liste konnte nicht gelesen werden: " + (e.message || e), "err"); }
+  zeigen();
+}
+function passt(n) {
+  const ich = $("ich").value.trim();
+  if ($("nurMich").checked && ich && !gleich(n.fuer, ich) && !gleich(n.von, ich)) return false;
+  const q = $("suche").value.trim().toLowerCase();
+  return !q || [n.anrufer, n.telefon, n.vorgang, n.anliegen, n.von, n.fuer, n.vermerk].join(" ").toLowerCase().includes(q);
+}
+function karte(n, istErl) {
+  const ich = $("ich").value.trim();
+  const neuMarke = !istErl && !gesehen.has(n.id) && !gleich(n.von, ich) && !eigene.has(n.id);
+  const m = [];
+  if (n.dringend) m.push('<span class="marke rot">dringend</span>');
+  if (neuMarke) m.push('<span class="marke neu">neu</span>');
+  if (n.rueckruf) m.push('<span class="marke">bittet um Rückruf</span>');
+  if (n.ruftWieder) m.push('<span class="marke">ruft wieder an</span>');
+  if (n.vorgang) m.push('<span class="marke">Vorgang ' + esc(n.vorgang) + "</span>");
+  if (istErl) m.push('<span class="marke gruen">erledigt ' + esc(datumText(n.erledigtAm)) + (n.erledigtVon ? " von " + esc(n.erledigtVon) : "") + "</span>");
+  return '<div class="notiz' + (n.dringend && !istErl ? " dringend" : "") + (istErl ? " erledigt" : "") + '" data-id="' + esc(n.id) + '">'
+    + '<div class="zeile1"><span class="wer">' + esc(n.anrufer) + "</span>" + (n.telefon ? '<span class="tel">☎ ' + esc(n.telefon) + "</span>" : "") + m.join(" ") + "</div>"
+    + '<div class="meta">' + esc(datumText(n.erstellt)) + " · aufgenommen von " + esc(n.von || "–") + " · für " + esc(n.fuer || "–") + (n.pdf ? " · PDF im Vorgang" : "") + "</div>"
+    + '<div class="text">' + esc(n.anliegen) + "</div>"
+    + (n.vermerk ? '<div class="vermerk"><b>Vermerk:</b> ' + esc(n.vermerk) + "</div>" : "")
+    + '<div class="knoepfe">' + (istErl ? '<button type="button" class="neben" data-aktion="auf">Wieder öffnen</button>'
+      : '<input type="text" placeholder="Vermerk (optional), z. B. „zurückgerufen, Termin 20.12.“" data-vermerk><button type="button" class="neben" data-aktion="erl">✓ Erledigt</button>') + "</div></div>";
+}
+function zeigen() {
+  const o = offen.filter(passt), e = erledigt.filter(passt);
+  const dringend = o.filter(n => n.dringend), rest = o.filter(n => !n.dringend);
+  let html = dringend.concat(rest).map(n => karte(n, false)).join("");
+  if (!html) html = '<div class="leer">' + (!handles.notizen ? "Bitte zuerst oben den Ablageordner wählen (z. B. Y:\\Telefonnotizen)." : geladen ? "Keine offenen Telefonnotizen. 🎉" : "Liste wird geladen …") + "</div>";
+  // Nur neu zeichnen, wenn sich etwas geändert hat; angefangene Vermerke und den Cursor behalten.
+  if (html !== zeigen.alt) {
+    const werte = {}; let fokus = null;
+    for (const i of $("offen").querySelectorAll("[data-vermerk]")) { const id = i.closest(".notiz").dataset.id; werte[id] = i.value; if (i === document.activeElement) fokus = [id, i.selectionStart, i.selectionEnd]; }
+    $("offen").innerHTML = zeigen.alt = html;
+    for (const i of $("offen").querySelectorAll("[data-vermerk]")) {
+      const id = i.closest(".notiz").dataset.id;
+      if (werte[id]) i.value = werte[id];
+      if (fokus && fokus[0] === id) { i.focus(); try { i.setSelectionRange(fokus[1], fokus[2]); } catch (x) {} }
+    }
+  }
+  const erlHtml = e.map(n => karte(n, true)).join("") || '<div class="leer">Keine.</div>';
+  if (erlHtml !== zeigen.erl) $("erledigt").innerHTML = zeigen.erl = erlHtml;
+  $("zahlErl").textContent = e.length;
+  const ich = $("ich").value.trim();
+  const unge = o.filter(n => !gesehen.has(n.id) && !gleich(n.von, ich) && !eigene.has(n.id)).length;
+  $("zahlOffen").textContent = o.length ? String(o.length) : "";
+  titelSetzen(unge);
+  if (!$("sListe").hidden && document.visibilityState === "visible") { o.forEach(n => gesehen.add(n.id)); gesehenSpeichern(); }
+}
+async function verschieben(n, zuErledigt, vermerk) {
+  const dir = await ordner("notizen");
+  if (!dir) throw new Error("Kein Zugriff auf den Ablageordner.");
+  const jahr = String(new Date((zuErledigt ? null : n.erledigtAm) || Date.now()).getFullYear());
+  const erlDir = await unterordner(dir, ["erledigt", jahr], true);
+  const kopie = Object.assign({}, n); delete kopie._datei;
+  const ich = $("ich").value.trim();
+  if (zuErledigt) { kopie.erledigt = true; kopie.erledigtAm = new Date().toISOString(); kopie.erledigtVon = ich; if (vermerk) kopie.vermerk = vermerk; }
+  else { kopie.erledigt = false; delete kopie.erledigtAm; delete kopie.erledigtVon; }
+  const [von, nach] = zuErledigt ? [dir, erlDir] : [erlDir, dir];
+  await schreiben(nach, n._datei, JSON.stringify(kopie, null, 2));
+  try { await von.removeEntry(n._datei); } catch (e) { console.warn(e); }
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("button[data-aktion]"); if (!b) return;
+  const id = b.closest(".notiz").dataset.id;
+  const n = offen.concat(erledigt).find(x => x.id === id); if (!n) return;
+  b.disabled = true;
+  try {
+    const inp = b.parentNode.querySelector("[data-vermerk]");
+    await verschieben(n, b.dataset.aktion === "erl", inp ? inp.value.trim() : "");
+    meldung(b.dataset.aktion === "erl" ? "Als erledigt markiert: " + n.anrufer : "Wieder geöffnet: " + n.anrufer);
+    await laden();
+  } catch (e) { console.error(e); meldung("Nicht möglich: " + (e.message || e), "err"); b.disabled = false; }
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("[data-vermerk]")) { ev.preventDefault(); ev.target.parentNode.querySelector("button").click(); } });
+
+/* ---------- Hinweis auf neue Notizen ---------- */
+let blinken = null, ungelesen = 0;
+function titelSetzen(n) {
+  ungelesen = n;
+  if (!n) { clearInterval(blinken); blinken = null; document.title = "Telefonnotizen"; return; }
+  if (blinken) return;
+  let an = false;
+  blinken = setInterval(() => { an = !an; document.title = an ? "📞 (" + ungelesen + ") Neue Telefonnotiz" : "Telefonnotizen (" + ungelesen + ")"; }, 1200);
+}
+function ton() { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.frequency.value = 660; }, 180); setTimeout(() => { o.stop(); c.close(); }, 400); } catch (e) {} }
+function hinweisNeu(liste) {
+  ton();
+  if ("Notification" in window && Notification.permission === "granted") {
+    for (const n of liste.slice(0, 3)) {
+      try { const x = new Notification((n.dringend ? "DRINGEND – " : "") + "Telefonnotiz: " + n.anrufer, { body: (n.anliegen || "").slice(0, 140) + "\n(von " + (n.von || "–") + ")", tag: n.id, requireInteraction: !!n.dringend }); x.onclick = () => { window.focus(); reiter("liste"); x.close(); }; } catch (e) {}
+    }
+  }
+}
+function glockeZeigen() {
+  const b = $("benachrichtigung");
+  if (!("Notification" in window)) { b.hidden = true; return; }
+  b.textContent = Notification.permission === "granted" ? "🔔 Hinweise sind an" : "🔔 Hinweis bei neuen Notizen";
+  b.disabled = Notification.permission === "granted";
+}
+$("benachrichtigung").onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} glockeZeigen(); if (Notification.permission === "denied") meldung("Hinweise sind im Browser gesperrt (Schloss links neben der Adresse › Benachrichtigungen › Zulassen).", "err"); };
+
+/* ---------- Reiter, Start ---------- */
+function reiter(w) {
+  $("tNeu").classList.toggle("an", w === "neu"); $("tListe").classList.toggle("an", w === "liste");
+  $("sNeu").hidden = w !== "neu"; $("sListe").hidden = w !== "liste";
+  localStorage.setItem("tn-reiter", w);
+  if (w === "liste") laden(); else zeigen();
+}
+$("tNeu").onclick = () => reiter("neu");
+$("tListe").onclick = () => reiter("liste");
+$("nurMich").checked = localStorage.getItem("tn-nurMich") !== "0";
+$("nurMich").onchange = () => { localStorage.setItem("tn-nurMich", $("nurMich").checked ? "1" : "0"); zeigen(); };
+$("suche").oninput = zeigen;
+$("aktualisieren").onclick = () => laden();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { zugriffPruefen().catch(() => {}); laden(); } });
+if (imRahmen) { $("rahmen").hidden = false; $("rahmenLink").href = location.href; }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+glockeZeigen();
+(async () => {
+  await ablageZeigen();
+  await zugriffPruefen();
+  reiter(location.hash === "#liste" ? "liste" : location.hash === "#neu" ? "neu" : (localStorage.getItem("tn-reiter") || "neu"));
+  await laden();
+  setInterval(() => laden(), POLL_MS);
+})();
+</script>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.0 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+</body>
+</html>
