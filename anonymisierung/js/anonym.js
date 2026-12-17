@@ -380,6 +380,11 @@ export function erkennen(text, opt = {}) {
   // Treffer zählen (nicht gefundene, z. B. durch Normalisierung, ausblenden)
   for (const e of reg.eintraege) e.anzahl = zaehlen(text, e.wert);
   reg.eintraege = reg.eintraege.filter((e) => e.anzahl > 0);
+  // Verweise der entfernten Einträge löschen, sonst findet „Begriff hinzufügen“ sie noch
+  reg.rev = new Map(reg.eintraege.map((e) => [e.wert, e]));
+  reg.phs = new Map();
+  for (const e of reg.eintraege) if (!reg.phs.has(e.ph)) reg.phs.set(e.ph, e.wert);
+  for (const [k, ph] of reg.norm) if (!reg.phs.has(ph)) reg.norm.delete(k);
   return { reg, personen, text };
 }
 
