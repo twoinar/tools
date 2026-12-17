@@ -9,6 +9,8 @@ Welche Tools, steht in werkzeuge/intern-tools.json:
   titel   Text der Karte in der Übersicht von Tools intern (darf mit einem Emoji beginnen –
           das Claude-Fenster nimmt es als Kachel-Symbol)
   text    Unterzeile der Karte
+  mitarbeiter_aus  (optional) Datei in Tools intern, aus deren „const MITARBEITER = [...]“ die Namen in die Marke
+          /*MITARBEITER*/[]/*MITARBEITER-ENDE*/ der index.html eingesetzt werden (nur in der verschlüsselten Fassung)
   nach    die Karte wird hinter dem Link eingefügt, dessen href diesen Text enthält
           (sonst vor </main> bzw. </body>)
   url     statt ordner: reiner Link auf eine fremde Seite (öffnet im neuen Tab), z. B. die
@@ -74,6 +76,12 @@ def main():
             if not quelle.is_dir():
                 sys.exit(f"Ordner fehlt im Repository: {ordner}")
             ziel = tmp / ordner
+            if t.get("mitarbeiter_aus"):
+                # Kopie mit eingesetzten Mitarbeiternamen (nur in der verschlüsselten Fassung)
+                stufe = Path(tempfile.mkdtemp(prefix="stufe-")) / ordner
+                shutil.copytree(quelle, stufe)
+                _mitarbeiter_einsetzen(stufe / "index.html", tmp / t["mitarbeiter_aus"])
+                quelle = stufe
             if not ziel.exists() or filecmp.dircmp(quelle, ziel).diff_files or _abweichend(quelle, ziel):
                 shutil.rmtree(ziel, ignore_errors=True)
                 shutil.copytree(quelle, ziel)
@@ -92,6 +100,38 @@ def main():
                        env={**os.environ, "INTERN_PASSWORT": passwort}, check=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+MARKE = re.compile(r"/\*MITARBEITER\*/.*?/\*MITARBEITER-ENDE\*/", re.S)
+
+
+def mitarbeiter_namen(html_text: str) -> list:
+    """Namen aus „const MITARBEITER = [ ["Name","mail"], … ];“ (Vollzugsbogen in twoinar/boegen); Notar vorn."""
+    m = re.search(r"const MITARBEITER = \[\n((?:\s*\[.*\],?\n)+)\s*\];", html_text)
+    namen = []
+    if m:
+        for zeile in m.group(1).splitlines():
+            n = re.match(r'\s*\[\s*"((?:[^"\\]|\\.)*)"', zeile)
+            if n:
+                name = json.loads('"' + n.group(1) + '"').strip()
+                if name and name not in namen:
+                    namen.append(name)
+    if namen and not any("Woinar" in n for n in namen):
+        namen.insert(0, "Herr Woinar")
+    return namen
+
+
+def _mitarbeiter_einsetzen(datei: Path, quelle: Path) -> None:
+    s = datei.read_text(encoding="utf-8")
+    namen = mitarbeiter_namen(quelle.read_text(encoding="utf-8")) if quelle.exists() else []
+    if not namen:
+        print(f"Hinweis: keine Mitarbeiterliste in {quelle.name} gefunden, {datei.parent.name} bleibt ohne Namen.")
+        return
+    if not MARKE.search(s):
+        sys.exit(f"{datei}: Marke /*MITARBEITER*/ fehlt")
+    neu = "/*MITARBEITER*/" + json.dumps(namen, ensure_ascii=False) + "/*MITARBEITER-ENDE*/"
+    datei.write_text(MARKE.sub(lambda _: neu, s, count=1), encoding="utf-8")
+    print(f"{datei.parent.name}: {len(namen)} Mitarbeiternamen eingesetzt.")
 
 
 def _abweichend(a: Path, b: Path) -> bool:

@@ -27,7 +27,8 @@
     "ordner": "telefonnotiz",
     "titel": "📞 Telefonnotizen",
     "text": "Telefonnotiz statt Zettel: Anrufer, Rückrufnummer, Anliegen; Liste mit „erledigt“, Ablage auf Y:, mit Vorgangsnummer auch als PDF im Vorgang",
-    "nach": "transparenzregister"
+    "nach": "transparenzregister",
+    "mitarbeiter_aus": "boegen/vollzug.html"
   },
   {
     "url": "https://grundbuch.brandenburg.de/solumstar/anmeldung.htm",
