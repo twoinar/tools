@@ -1877,6 +1877,19 @@ async function schreibenMitWiederholung(dir, name, pdf){
   err.name = "SperrFehler"; throw err;
 }
 
+/* Versand-Dateien („<Nr>-<Jahr> Versand <Zeit>.json“) aus dem Word-Makro werden nur gebraucht, bis der Versand im
+   Bogen steht. Ist der Bogen mit dem Versand abgelegt, werden die übernommenen Dateien gelöscht (Wunsch Thomas
+   17.12.2026). Gelöscht wird nur, was im Feld versand_uebernommen steht, also im abgelegten PDF enthalten ist. */
+async function versandDateienLoeschen(dir){
+  const feld = document.querySelector('[data-f="versand_uebernommen"]');
+  let n = 0;
+  for (const name of feld.value.split("|").filter(Boolean)){
+    if (!/ Versand .*\.json$/i.test(name)) continue;
+    try { await dir.removeEntry(name); n++; } catch {}
+  }
+  return n;
+}
+
 /* ---------- Ablegen ---------- */
 async function ablegen(){
   if (nummerFehlt()) return false;
@@ -1897,13 +1910,15 @@ async function ablegen(){
   if (vorhanden && !confirm(`„${name}“ ist im Ordner „${dir.name}“ bereits vorhanden.\n\nÜberschreiben?`)) return false;
   await schreibenMitWiederholung(dir, name, pdf);
   geaendert=false;
+  const geloescht = await versandDateienLoeschen(dir);
   let verweise = 0;
   for (const k of wuKarten().filter(k=>!k.hidden && istAn("wu_an"))){
     const vg = wuF(k.dataset.wu,"vg").value.trim(), u = wuF(k.dataset.wu,"uvz").value.trim();
     if (!vg || vorgangNorm(vg)===vorgangNorm(vorgangWert())) continue;
     try { await schreibenMitWiederholung(dir, verweisName(vg,u), new TextEncoder().encode(name + "\r\nDiese Urkunde steht im Sammelbogen „" + name + "“.\r\n")); verweise++; } catch {}
   }
-  meldung(`Abgelegt: „${name}“ im Ordner „${dir.name}“.` + (verweise ? ` Für ${verweise} weitere Urkunde${verweise>1?"n":""} liegt ein Verweis unter ihrer Vorgangs-Nr. im Ordner.` : ""));
+  meldung(`Abgelegt: „${name}“ im Ordner „${dir.name}“.` + (verweise ? ` Für ${verweise} weitere Urkunde${verweise>1?"n":""} liegt ein Verweis unter ihrer Vorgangs-Nr. im Ordner.` : "")
+    + (geloescht ? ` ${geloescht} erledigte Versand-Datei${geloescht>1?"en":""} aus dem Verteilerzettel gelöscht.` : ""));
   offeneErmitteln(false).then(r=>{ if (r) offenZaehler(r.offen.length); }).catch(()=>{});
   return true;
 }
@@ -2560,6 +2575,6 @@ function zugriffLeisteEinrichten(holeOrdner){
 }
 zugriffLeisteEinrichten(async () => { if (!signiertOrdner) signiertOrdner = (await idbGet("signiert")) || null; return [[ordner, "readwrite"], [signiertOrdner, "read"]]; });
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.47 · Stand 26.11.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.48 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
