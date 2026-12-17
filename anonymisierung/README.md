@@ -19,3 +19,8 @@ einfügen → Claudes Antwort in Schritt 3 einfügen → zurückübersetzt kopie
 - 1.1: „Direkt nach Claude“ kopiert und öffnet `https://claude.ai/new` im neuen Tab (das Tool sendet nichts, Einfügen mit Strg+V).
   „Als PDF speichern“ (`js/pdf.js`, Helvetica/WinAnsi, kein Info-Wörterbuch) und die Word-Datei des anonymisierten Texts
   heißen neutral `Anonymisiert <JJJJMMTT_HHMM>`, weil der Originalname echte Namen enthalten kann.
+- 1.2: „Direkt nach Claude“ auf tools.notariat-woinar.de: speichert die anonymisierte PDF (Download) und übergibt sie über
+  `localStorage["claude-anhang"]` (`{name, pdf: base64, zeit, sitzung}`) an das Claude-Fenster (`/claude`, gleiche Herkunft),
+  das sie abholt, sofort löscht (gültig 10 min) und mit der ersten Frage als `document` an die API schickt. Unter der Antwort
+  „Mit echten Daten kopieren“ (liest `anonymisierung.zuordnungen` dieses Browsers, nur lokal; abgelegt wird die anonymisierte
+  Fassung). Auf anderen Adressen (Kollegen) weiter: Text kopieren und claude.ai öffnen.
