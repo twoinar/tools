@@ -145,8 +145,50 @@ export function leer() {
     registernummer: "", registerzusatz: "", uvz: "", urkundsdatum: "", beschlussdatum: "",
     liquidatoren: [], kapitalAlt: 0, herabsetzung: 0, kapitalNeu: 0, zweck: "", vereinfacht: false,
     namenNennen: false, unterzeichner: "", text: "", textEigen: false, veroeffentlicht: "", hinweise: [],
-    wirksam: "", wirksamZum: false, termin: "", terminEigen: false, gjEnde: "31.12.",
+    wirksam: "", wirksamZum: false, termin: "", terminEigen: false,
   };
+}
+
+// UVZ-Nummer in allen üblichen Schreibweisen (auch Beglaubigungsvermerk der Anmeldung)
+const JAHR = String.raw`(20\d\d)`;
+const UVZ_MUSTER = [
+  // UVZ-Nr. W 1234/2026, UVZ Nr.: 1234-2026 W, URNr. 1234/2026, Urkundenverzeichnis-Nr. 1234/2026
+  new RegExp(String.raw`(?:UVZ|URNr|UR|Urkundenverzeichnis(?:nummer)?|Urkundenrolle(?:nnummer)?|Urk(?:unden)?\.?\s?-?R(?:olle)?)\.?\s*-?\s*(?:Nr\.?|Nummer)?\s*:?\s*(?:[A-Z]{1,2}\s*)?(\d{1,5})\s*(?:\/|-|für|fuer)\s*${JAHR}`),
+  // Nr. 1234/2026 der Urkundenrolle / des Urkundenverzeichnisses
+  new RegExp(String.raw`(?:Nr\.|Nummer)\s*(?:[A-Z]{1,2}\s*)?(\d{1,5})\s*(?:\/|-)\s*${JAHR}\s+(?:der Urkundenrolle|des Urkundenverzeichnisses|UVZ)`),
+  // Nummer 1234 der Urkundenrolle für 2026
+  new RegExp(String.raw`(?:Nr\.|Nummer)\s*(\d{1,5})\s+(?:der Urkundenrolle|des Urkundenverzeichnisses)\s+(?:für|fuer|des Jahres|Jahrgang)\s*${JAHR}`),
+];
+export function uvzFinden(t) {
+  for (const re of UVZ_MUSTER) {
+    const m = t.match(re);
+    if (m) return `${m[1]}/${m[2]}`;
+  }
+  return "";
+}
+// Dateiname wie „W 2048-2026.pdf“ oder „UVZ 2048_2026 Anmeldung.pdf“
+export function uvzAusDateiname(name) {
+  const m = String(name || "").match(/(?:^|[^A-Za-z0-9])(?:UVZ|UR|[A-Z])\s?-?\s?(\d{1,5})\s?[-_\/]\s?(20\d\d)(?!\d)/);
+  return m ? `${m[1]}/${m[2]}` : "";
+}
+
+// Geschäftsanschrift: ausdrücklich genannt oder direkt hinter der Firma
+const STR = String.raw`[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-' ]{1,40}?\s\d+\s?[a-zA-Z]?(?:\s?[-\/]\s?\d+\s?[a-zA-Z]?)?`;
+const PLZORT = String.raw`\d{5}\s+[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-\/]*(?:\s?\([^)]{1,20}\)|\s(?:an der|am|im|in|bei|ob der)\s[A-ZÀ-ÖØ-ÞĀ-ž][\wÀ-ÖØ-öø-ÿĀ-ž.\-]*)?`;
+const ADRESSE = String.raw`(${STR}\s*,?\s*(?:in\s+)?${PLZORT}|${PLZORT}\s*,\s*${STR}(?=[\s.,;)]|$))`;
+export function anschriftFinden(t, firma) {
+  const label = new RegExp(String.raw`(?:inländische\s+)?(?:Geschäftsanschrift|Geschäftsadresse|Anschrift der Gesellschaft|Geschäftsräume(?: der Gesellschaft)? befinden sich|Sitz der Verwaltung)[^.;]{0,60}?:?\s*(?:in\s+(?:der\s+)?)?${ADRESSE}`);
+  let m = t.match(label);
+  if (m) return m[1].trim().replace(/\.$/, "");
+  if (firma) {
+    const i = t.indexOf(firma);
+    if (i >= 0) {
+      const nach = t.slice(i + firma.length, i + firma.length + 220);
+      m = nach.match(new RegExp(String.raw`^[^.;]{0,120}?${ADRESSE}`));
+      if (m && !/(?:Notar|Rechtsanwalt|wohnhaft|geboren)/i.test(nach.slice(0, m.index + m[0].length - m[1].length))) return m[1].trim().replace(/\.$/, "");
+    }
+  }
+  return "";
 }
 
 // Alle Dokumente zusammen auswerten
@@ -165,14 +207,19 @@ export function auslesen(dokumente) {
     if (!d.firma && neu.firma) { d.firma = neu.firma; d.form = neu.form; }
     if (!d.sitz && neu.sitz) d.sitz = neu.sitz;
     anschriftLesen(t, neu);
+    if (neu.geschaeftsanschrift && neu.geschaeftsanschrift.length > 120) neu.geschaeftsanschrift = "";
+    if (!neu.geschaeftsanschrift) neu.geschaeftsanschrift = anschriftFinden(t, d.firma || neu.firma);
     if (neu.geschaeftsanschrift && !d.geschaeftsanschrift) d.geschaeftsanschrift = neu.geschaeftsanschrift;
     registerLesen(t, d);
     gerichtLesen(t, d);
     if (dok.art === "beschluss") uvzLesen(t, d);
+    if (!d.uvz) d.uvz = uvzFinden(t);
     beschlussdatumLesen(t, d);
     for (const p of personenFinden(t)) if (!personen.some((x) => schluessel(x) === schluessel(p))) personen.push(p);
   }
   const gesamt = alle.join(" ");
+  if (!d.uvz) for (const dok of sortiert) if ((d.uvz = uvzAusDateiname(dok.name))) break;
+  if (!d.geschaeftsanschrift) d.geschaeftsanschrift = anschriftFinden(gesamt, d.firma);
   if (!d.sitz) sitzLesen(gesamt, d);
   d.anlass = anlassErkennen(gesamt) || "liquidation";
   const f = formErkennen(d.firma, gesamt);

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Nachbau Publikations-Plattform (Feldnamen Stand 18.12.2026, Testdaten erfunden)</title></head>
+<body>
+<p>Nachbau mit Neuladen: jede Seite wird wie auf der echten Plattform neu geladen (?s=1, 2 …). Testet das Helferfenster.</p>
+<section id="s1"><h2>Kundenart</h2>
+<input type="radio" name="accountdata.client.ba_publishingdata.customer_type_and_descision" id="k1" value="company_a"><label for="k1">Firma eingetragen</label>
+<input type="radio" name="accountdata.client.ba_publishingdata.customer_type_and_descision" id="k2" value="private" checked><label for="k2">Privatperson</label>
+<input type="submit" name="(page.navid=reg_customertypetoreg_upgradedata)" value="Weiter"></section>
+<section id="s2"><h2>Registerzuordnung</h2>
+<input type="radio" name="accountdata.client.ba_publishingdata.register_assignment" value="company_register" id="r1"><label for="r1">HR</label>
+<input type="radio" name="accountdata.client.ba_publishingdata.register_assignment" value="association_register" id="r2"><label for="r2">VR</label>
+<input type="submit" name="(page.navid=reg_companydecidetoreg_companydata)" value="Weiter"></section>
+<section id="s3"><h2>Firmensuche</h2>
+<select name="accountdata.registered_company_list.register_court"><option>Bitte wählen Sie</option><option value="a">Berlin (Charlottenburg)</option><option value="b">Cottbus</option><option value="c">Frankfurt am Main</option><option value="d">Frankfurt/Oder</option><option value="e">Potsdam</option></select>
+<select name="accountdata.registered_company_list.register_type"><option>Bitte wählen Sie</option><option value="1">Handelsregister Abteilung A (HRA) [HRA]</option><option value="2">Handelsregister Abteilung B (HRB) [HRB]</option><option value="3">Genossenschaftsregister (GnR) [GnR]</option></select>
+<input type="text" name="accountdata.registered_company_list.register_number">
+<input type="text" name="accountdata.registered_company_list.company_name_index">
+<input type="submit" name="(page.navid=reg_companydatatoreg_companydata_search)" value="Suchen">
+<input type="image" class="hidden_submit" name="(page.navid=reg_companydatatoreg_companyconfirm)"></section>
+<section id="s3b"><h2>Treffer</h2>
+<input type="text" name="accountdata.registered_company_list.register_number_x">
+<input type="radio" name="accountdata.registered_company_list.selected" id="t1" value="aa"><label for="t1">Andere Bau GmbH</label>
+<input type="radio" name="accountdata.registered_company_list.selected" id="t2" value="bb"><label for="t2">Muster Bau GmbH</label>
+<input type="submit" name="(page.navid=reg_companydatatoreg_companyconfirm)" value="Weiter"></section>
+<section id="s4"><h2>Weitere Firmendaten</h2>
+<select name="accountdata.client.ba_publishingdata.company_type_id"><option>Bitte wählen Sie</option><option value="6">keine spezielle Gesellschaftsart [6]</option><option value="1">Kreditinstitut [1]</option></select>
+<select name="accountdata.client.ba_publishingdata.financial_year_day"><option>Tag</option><option>30</option><option>31</option></select>
+<select name="accountdata.client.ba_publishingdata.financial_year_month"><option>Monat</option><option value="11">November [11]</option><option value="12">Dezember [12]</option></select>
+<input type="submit" name="(page.navid=reg_companyextratoreg_addressdata)" value="Weiter"></section>
+<section id="s5"><h2>Anschrift</h2>
+<input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.company">
+<select name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.ba_country_id"><option>Bitte wählen Sie</option><option value="40">Dänemark [40]</option><option value="1">Deutschland [1]</option></select>
+<input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.zipcode"><input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.town">
+<input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.street">
+<input name="accountdata.client.ba_publishingdata.customer_sign">
+<input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.firstname" value="">
+<input type="submit" name="(page.navid=reg_addressdatatoreg_billingdata)" value="Weiter"></section>
+<section id="s6"><h2>Kunden</h2>
+<input name="client_list.clientnumber"><input name="client_list.company" value="alt"><input name="client_list.customer_sign">
+<input type="submit" name="(page.navid=eorder_choose_customertoeorder_choose_customer_refresh)" value="Filtern"></section>
+<section id="s7"><h2>Bereich</h2>
+<input type="radio" name="publication.selected_category" value="6-7" id="c1"><label for="c1">AG</label>
+<input type="radio" name="publication.selected_category" value="6-9" id="c2"><label for="c2">GmbH</label>
+<input type="submit" name="(page.navid=eorder_categorytoeorder_category2)" value="Weiter"></section>
+<section id="s8"><h2>Art des Auftrags</h2>
+<input type="radio" name="wizard-card:wizard-body:step-list:1:step:card:body:view:message-type-radio" value="NEW" id="m1"><label for="m1">Neu</label>
+<input type="radio" name="wizard-card:wizard-body:step-list:1:step:card:body:view:message-type-radio" value="CORR" id="m2"><label for="m2">Berichtigung</label>
+<button class="btn btn-next" type="button">Weiter</button></section>
+<section id="s9"><h2>Art der Veröffentlichung</h2>
+<select class="selectpicker" name="wizard-card:wizard-body:step-list:0:step:card:body:view:publicationSelect"><option>Bitte wählen Sie</option><option value="43">Kapitalherabsetzung [43]</option><option value="44">Liquidation [44]</option></select>
+<button class="btn btn-next" type="button">Weiter</button></section>
+<section id="s10"><h2>Text</h2>
+<textarea name="wizard-card:wizard-body:step-list:0:step:card:body:view:firstStandardTextInput">Die Gesellschaft ist aufgelöst. Die Gläubiger der Gesellschaft werden aufgefordert, sich bei ihr zu melden.</textarea>
+<input name="wizard-card:wizard-body:step-list:0:step:card:body:view:signerInput" value="Der Liquidator">
+<button class="btn btn-next" type="button">Weiter</button></section>
+<section id="s11"><h2>Termin</h2>
+<input type="radio" name="wizard-card:x:view:date-type-group" value="0" id="d0"><label for="d0">üblich</label>
+<input type="radio" name="wizard-card:x:view:date-type-group" value="2" id="d2"><label for="d2">Termin</label>
+<input type="radio" name="wizard-card:x:view:date-type-group" value="1" id="d1"><label for="d1">schnell</label>
+<input name="wizard-card:x:view:date-type-group:customer-dates-form:customerDate1" placeholder="tt.mm.jjjj">
+<button class="btn btn-next" type="button">Weiter</button></section>
+<section id="s12"><h2>Rechnung</h2>
+<input name="wizard:bill-address-panel:company" value="Notar Thomas Muster"><input name="wizard:bill-address-panel:publication.your_reference">
+<select name="wizard:bill-address-panel:salutation-select"><option>Bitte wählen Sie</option><option selected>Herr</option></select>
+<input name="wizard:bill-address-panel:name" value="Thomas"><input name="wizard:bill-address-panel:lastname" value="Muster">
+<select name="wizard:bill-address-panel:country-select"><option>Bitte wählen Sie</option><option selected>Dänemark [DK]</option><option>Deutschland [DE]</option></select>
+<input name="wizard:bill-address-panel:city-panel:zipcode" value="99999"><input name="wizard:bill-address-panel:city-panel:city" value="Altort">
+<input type="radio" name="wizard:bill-address-panel:address-type-radio" value="STREET"><input type="radio" name="wizard:bill-address-panel:address-type-radio" value="POSTBOX" checked>
+<input name="wizard:bill-address-panel:street" value="Altstraße 1"><input name="wizard:bill-address-panel:telephone" value="0335 000"><input name="wizard:bill-address-panel:email" value="alt@example.invalid">
+<input type="checkbox" name="wizard:bill-address-panel:business_communication_confirmed" checked>
+<input name="wizard:receiver-address-panel:company" value="Notar Thomas Muster"><input name="wizard:receiver-address-panel:email" value="alt@example.invalid">
+<input type="checkbox" name="wizard:receiver-address-panel:business_communication_confirmed" checked>
+<button class="btn btn-next" type="button">Weiter</button></section>
+<script>
+const teile = [...document.querySelectorAll("section")];
+const i = Math.max(0, Math.min(teile.length - 1, (parseInt(new URLSearchParams(location.search).get("s"), 10) || 1) - 1));
+teile.forEach((t, n) => { if (n !== i) t.remove(); });
+document.title = "Seite " + (i + 1) + ": " + teile[i].querySelector("h2").textContent;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("input[type=submit], button.btn-next");
+  if (!b) return;
+  e.preventDefault();
+  window.__werte = [...document.querySelectorAll("input,select,textarea")].map((x) => x.type === "radio" || x.type === "checkbox" ? x.checked : x.value);
+  sessionStorage.setItem("seite" + (i + 1), JSON.stringify(window.__werte));
+  location.search = "?s=" + (i + 2);
+});
+</script>
+</body></html>

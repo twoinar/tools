@@ -36,9 +36,9 @@ Anklicken sofort aus; „Ausfüllen und weiter ›“ klickt danach „Weiter“
 | Registerzuordnung | `…register_assignment` | `company_register` |
 | Firma suchen | `accountdata.registered_company_list.register_court/_type/_number/company_name_index` | Gericht (Wortvergleich, „Frankfurt/Oder“), `[HRB]`, Nr., Firma; Knopf Suchen |
 | Treffer | radio `accountdata.registered_company_list.selected` | Treffer mit gleichem Namen |
-| Weitere Firmendaten | `…company_type_id`, `financial_year_day/month` | „keine spezielle Gesellschaftsart“, GJ-Ende (31.12.) |
+| Weitere Firmendaten | `…company_type_id`, `financial_year_day/month` | „keine spezielle Gesellschaftsart“, Geschäftsjahresende bleibt leer |
 | Anschrift | `…houseaddress.company/ba_country_id/zipcode/town/street`, `…customer_sign` | Pflichtfelder + Kennzeichen = UVZ |
-| Kunden wählen | `client_list.customer_sign` | UVZ, dann „Filtern“ |
+| Kunden wählen | `client_list.company`, `client_list.customer_sign` | Firmenname + UVZ (fehlt eins: nur das andere), dann „Filtern“ |
 | Bereich | `publication.selected_category` | GmbH/UG `6-9`, AG `6-7`, eG `6-10` |
 | Art des Auftrags (Wicket) | `…:message-type-radio` | `NEW` |
 | Art der Veröffentlichung | `…:publicationSelect` (bootstrap-select) | „Liquidation“ / „Kapitalherabsetzung“ |
@@ -47,3 +47,7 @@ Anklicken sofort aus; „Ausfüllen und weiter ›“ klickt danach „Weiter“
 | Rechnung | `…bill-address-panel:*`, `…receiver-address-panel:*` | alles leeren (Vorbelegung Notar), Gesellschaft + UVZ eintragen; E-Mail von Hand |
 
 `testdaten/mock-plattform.html` bildet diese Seiten nach.
+
+## Helferfenster (ab 1.3)
+
+Die Plattform lädt bei jedem Schritt die ganze Seite neu; ein Lesezeichen-Fenster in der Seite verschwindet dabei. Deshalb öffnet „BAnz ausfüllen“ ein kleines Popup „BAnz-Helfer“ (gleiche Herkunft wie die Plattform). Der Code läuft dort weiter, prüft alle 0,6 s das Hauptfenster (`opener.document`) und zeigt auf jeder neu geladenen Seite das Ausfüll-Fenster und füllt die erkannte Seite einmal aus. Verbietet die Seite Skripte im Popup oder blockiert der Browser Popups, arbeitet das Lesezeichen wie bisher nur in der aktuellen Seite. Test: `testdaten/mock-plattform-neuladen.html?s=1`.
