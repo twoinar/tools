@@ -472,10 +472,11 @@ window.__banzLaeuft = true;
       log("Hinweis: Helferfenster ging nicht auf (Popup blockiert?) – dann auf jeder Seite das Lesezeichen neu anklicken.", false);
       if (seiteErkennen()) seiteAusfuellen(d, false);
     };
-    if (window.__banzDaten) return los(window.__banzDaten);
+    // immer zuerst die frisch kopierten Daten nehmen, erst dann die zuletzt benutzten
     let d = null;
     try { d = datenPruefen(await navigator.clipboard.readText()); } catch { /* keine Berechtigung oder andere Daten */ }
     if (d) return los(d);
+    if (window.__banzDaten) return los(window.__banzDaten);
     document.getElementById("banz-ausfuellen")?.remove();
     const b = document.createElement("div");
     b.id = "banz-ausfuellen";
