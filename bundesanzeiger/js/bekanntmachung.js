@@ -55,7 +55,33 @@ function firmaLesen(t, d) {
     || (m = t.match(new RegExp(String.raw`(?:Handelsregistersache|Registersache|Betreff|Betr\.|Firma)\s*:?\s*[„"]?${FIRMA}`)))
     || (m = t.match(new RegExp(String.raw`(?:HRB|GnR)\s*\d+\s*[A-Z]{0,3}\s*[-–:,]?\s*[„"]?${FIRMA}`)))) {
     d.firma = m[1].replace(/^(?:die|der)\s+/i, "").replace(/\s+/g, " ").trim();
+    return;
   }
+  const k = firmaVorRegister(t);
+  if (k) d.firma = k;
+}
+
+// Kopfzeile „Muster Bau GmbH HRB 12345 FF“ (Firma direkt vor der Registernummer): Wörter rückwärts einsammeln,
+// bis ein Wort kommt, das nicht zur Firma gehört (Nummern, Daten, „UVZ-Nr.“, kleingeschriebene Wörter außer und/für/&).
+export function firmaVorRegister(t) {
+  for (const r of t.matchAll(/\b(?:HRB|HRA|GnR)\s*\d+/g)) {
+    let vor = t.slice(Math.max(0, r.index - 160), r.index).replace(/[\s,;:–\-|]+$/, "").replace(/\s*(?:i\.\s?L\.|in Liquidation|in Abwicklung)$/, "");
+    vor = vor.replace(/\s*(?:Amtsgericht|AG)\s+[A-ZÄÖÜ][^,]{1,30}$/, "").replace(/[\s,;:–\-|]+$/, "");
+    const m = vor.match(new RegExp(`${ZUSATZ}$`));
+    if (!m) continue;
+    const woerter = vor.slice(0, m.index).trim().split(/\s+/);
+    const firma = [m[0]];
+    while (woerter.length && firma.length < 9) {
+      const w = woerter[woerter.length - 1];
+      const ok = /^[A-ZÀ-ÖØ-ÞĀ-ž0-9][\wÀ-ÖØ-öø-ÿĀ-ž&+.\-']*$/.test(w) && !/^\d+[./]|^(?:UVZ|UR|URNr|Nr\.?|Az\.?|Betreff|Betr\.|Firma|Registersache|Handelsregistersache|Seite|Urkunde)\b|^(?:Beschlu(?:ss|ß)|Gesellschafter(?:in|versammlung|beschluss)?|Niederschrift|Protokoll|Anmeldung|Sache|In|Zur|Die|Der|Das)$/i.test(w) && !/^\d+$/.test(w)
+        || /^(?:und|für|&|\+|von|am|an|im|zum)$/.test(w);
+      if (!ok) break;
+      firma.unshift(woerter.pop());
+    }
+    while (firma.length > 1 && /^(?:und|für|&|\+|der|des|von|am|an|im|zur|zum|die)$/i.test(firma[0])) firma.shift();
+    if (firma.length > 1) return firma.join(" ").replace(/\s+/g, " ").trim();
+  }
+  return "";
 }
 
 function sitzLesen(t, d) {
