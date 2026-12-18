@@ -245,7 +245,11 @@ function banzAusfuellen(W, D0) {
     { name: "Auftrag: Art des Auftrags", da: () => document.querySelector('input[type=radio][name$=":message-type-radio"]'),
       tun: () => log(radio(":message-type-radio", "NEW", true) ? "Eine neue Veröffentlichung" : "bitte „Eine neue Veröffentlichung“ wählen", true) },
     { name: "Auftrag: Art der Veröffentlichung", da: () => document.querySelector('select[name$=":publicationSelect"]'),
-      tun: (d) => log(wahl(document.querySelector('select[name$=":publicationSelect"]'), d.anlassText) ? `Art: ${d.anlassText}` : `„${d.anlassText}“ bitte selbst wählen`, true) },
+      tun: (d) => {
+        // ältere kopierte Daten: Art aus dem Text ableiten
+        const art = d.anlassText || (/herabsetz/i.test(d.text || "") ? "Kapitalherabsetzung" : "Liquidation");
+        log(wahl(document.querySelector('select[name$=":publicationSelect"]'), art) ? `Art: ${art}` : `„${art}“ bitte selbst wählen`, true);
+      } },
     { name: "Auftrag: Text und Unterzeichner", da: () => document.querySelector('[name$=":signerInput"]'),
       tun: (d) => {
         const t = document.querySelector('[name$=":firstStandardTextInput"]');
