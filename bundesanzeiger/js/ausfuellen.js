@@ -170,9 +170,13 @@ function banzAusfuellen(W, D0) {
     else if (e.value) tippen(e, "");
   }
   const setz = (e, wert, titel) => { if (!e) { log(`${titel}: Feld nicht gefunden`, false); return false; } tippen(e, wert); log(`${titel}: ${wert || "(leer – bitte von Hand eintragen)"}`, !!wert); return true; };
+  // Weiter-Knöpfe der klassischen Seiten (Zurück-Knöpfe heißen ähnlich, z. B. reg_companyextratoreg_companyconfirm)
+  const VORWAERTS = ["(page.navid=reg_customertypetoreg_upgradedata)", "(page.navid=reg_companydecidetoreg_companydata)", "(page.navid=reg_companydatatoreg_companyconfirm)",
+    "(page.navid=reg_companyconfirmtoreg_companyextra)", "(page.navid=reg_companyextratoreg_addressdata)", "(page.navid=reg_addressdatatoreg_billingdata)", "(page.navid=eorder_categorytoeorder_category2)"];
   function weiterKnopf() {
     return [...document.querySelectorAll("button.btn-next, button")].find((b) => sichtbar(b) && /^weiter$/i.test(b.textContent.trim()) && !b.closest("#banz-ausfuellen"))
-      || [...document.querySelectorAll("input[type=submit][name*='page.navid=']")].find((b) => /to(?:reg_companydata\)|reg_companyconfirm\)|reg_addressdata\)|reg_billingdata\)|reg_upgradedata\)|eorder_category2\))/.test(b.name) && !/_change\)|_search\)/.test(b.name) && sichtbar(b))
+      || [...document.querySelectorAll("input[type=submit][name*='page.navid='], input[type=image][name*='page.navid=']")].find((b) => sichtbar(b) && /^weiter/i.test((b.value || b.alt || b.title || "").trim()))
+      || [...document.querySelectorAll("input[type=submit][name*='page.navid=']")].find((b) => VORWAERTS.includes(b.name) && sichtbar(b))
       || null;
   }
   function gericht(e, d) {
@@ -211,7 +215,8 @@ function banzAusfuellen(W, D0) {
       tun: (d) => {
         log(wahl(document.querySelector('[name="accountdata.client.ba_publishingdata.company_type_id"]'), "keine spezielle Gesellschaftsart") ? "Gesellschaftsart: keine spezielle" : "Gesellschaftsart bitte wählen", true);
         // Geschäftsjahresende bleibt leer (optional, meist nicht bekannt)
-      } },
+      },
+      weiter: () => document.querySelector('input[type=submit][name="(page.navid=reg_companyextratoreg_addressdata)"]') },
     { name: "Kunde anlegen: Anschrift", da: () => document.querySelector('[name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.company"]'),
       tun: (d) => {
         const P = "accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.";
