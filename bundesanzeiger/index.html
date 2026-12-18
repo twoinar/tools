@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sicherheitssperre: Nach dem Laden darf die Seite keine Daten senden oder nachladen (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Bundesanzeiger: Liquidation und Kapitalherabsetzung</title>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="kein-druck">
+  <p class="zurueck"><a href="../">← Tools</a></p>
+  <h1>Bundesanzeiger: Liquidation und Kapitalherabsetzung</h1>
+  <p class="unter">Liest Gesellschafterbeschluss und Registeranmeldung aus und stellt den Gläubigeraufruf für den Bundesanzeiger fertig zusammen – mit Kopier-Knöpfen und Ausfüll-Lesezeichen für die Publikations-Plattform. <strong>Alles läuft auf diesem PC; es werden keine Daten übertragen.</strong> <span id="version"></span></p>
+</header>
+
+<main>
+  <section class="kein-druck">
+    <h2>1. Urkunden laden</h2>
+    <div id="ablage" class="ablage" tabindex="0">
+      <p><strong>Beschluss und/oder Registeranmeldung hierher ziehen</strong> oder <label class="knopf">Dateien wählen …<input type="file" id="datei" accept=".pdf,.docx,.txt,.json" multiple hidden></label></p>
+      <p class="hilfe">Auflösungsbeschluss bzw. Beschluss über die Kapitalherabsetzung, Handelsregisteranmeldung, Registerausdruck – PDF mit Text, Word (.docx) oder Text. Eine gespeicherte Datei „… Bundesanzeiger.json“ setzt die Arbeit fort. Ohne Urkunde: <button type="button" class="klein" id="ohne">Von Hand ausfüllen</button></p>
+    </div>
+    <ul id="dokumente" class="dokumente-liste"></ul>
+    <p id="meldung" class="meldung" role="status"></p>
+  </section>
+
+  <div id="bereich" hidden>
+    <section class="kein-druck">
+      <h2>2. Angaben prüfen und ergänzen</h2>
+      <p class="hilfe">Gelb markierte Felder fehlen noch.</p>
+      <div id="hinweise"></div>
+      <fieldset>
+        <legend>Was soll veröffentlicht werden?</legend>
+        <div class="raster">
+          <label class="breit">Anlass <select id="anlass"></select></label>
+          <label>Rechtsform <select id="form"></select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Gesellschaft</legend>
+        <div class="raster">
+          <label class="breit">Firma (ohne „in Liquidation“) <input data-feld="firma"></label>
+          <label>Sitz <input data-feld="sitz"></label>
+          <label class="breit">Geschäftsanschrift <input data-feld="geschaeftsanschrift" data-optional="1"></label>
+          <label>Registergericht (Amtsgericht) <input data-feld="registergericht"></label>
+          <label>Registerart <input data-feld="registerart"></label>
+          <label>Registernummer <input data-feld="registernummer"></label>
+          <label>Beschluss vom <input data-feld="beschlussdatum" type="date"></label>
+          <label>UVZ-Nr. <input data-feld="uvz" data-optional="1"></label>
+        </div>
+      </fieldset>
+      <fieldset id="teil-liquidation">
+        <legend>Liquidatoren</legend>
+        <div id="liquidatoren"></div>
+        <button type="button" class="klein" id="liq-neu">+ Liquidator</button>
+        <label><input type="checkbox" id="namen-nennen"> Namen unter den Aufruf setzen (sonst nur „Der Liquidator“)</label>
+      </fieldset>
+      <fieldset id="teil-herabsetzung">
+        <legend>Kapitalherabsetzung</legend>
+        <div class="raster">
+          <label>Kapital bisher (EUR) <input id="kap-alt" inputmode="decimal"></label>
+          <label>Herabsetzung um (EUR) <input id="kap-um" inputmode="decimal"></label>
+          <label>Kapital neu (EUR) <input id="kap-neu" inputmode="decimal"></label>
+          <label class="breit">Zweck (optional) <input data-feld="zweck" data-optional="1" placeholder="z. B. Rückzahlung von Stammeinlagen"></label>
+        </div>
+        <label><input type="checkbox" id="vereinfacht"> vereinfachte Kapitalherabsetzung (§ 58a GmbHG) – kein Gläubigeraufruf nötig</label>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>3. Veröffentlichung im Bundesanzeiger</h2>
+      <p class="nur-druck" id="druck-kopf"></p>
+      <div id="weg" class="hinweis kein-druck"></div>
+      <div id="datenblatt"></div>
+      <label class="breit kein-druck">Text der Bekanntmachung (änderbar) <textarea id="text" rows="5"></textarea></label>
+      <div class="zeile kein-druck">
+        <button type="button" class="klein" id="text-kopieren">Text kopieren</button>
+        <button type="button" class="klein" id="text-neu">Vorschlag wiederherstellen</button>
+      </div>
+      <label class="breit kein-druck">Unterzeichner <textarea id="unterzeichner" rows="2"></textarea></label>
+      <div class="zeile kein-druck">
+        <button type="button" class="klein" id="unterz-kopieren">Unterzeichner kopieren</button>
+      </div>
+      <div class="zeile kein-druck">
+        <button type="button" class="haupt" id="lz-daten">Für das Lesezeichen „BAnz ausfüllen“ kopieren</button>
+        <a class="knopf" href="https://www.publikations-plattform.de/" target="_blank" rel="noopener">Publikations-Plattform öffnen ↗</a>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Nach der Veröffentlichung: Sperrjahr</h2>
+      <div class="raster">
+        <label>Im Bundesanzeiger veröffentlicht am <input data-feld="veroeffentlicht" type="date" data-optional="1"></label>
+      </div>
+      <p id="sperrjahr" class="hinweis" hidden></p>
+      <div class="zeile kein-druck">
+        <button type="button" id="ics" disabled>Wiedervorlage in den Kalender (.ics)</button>
+        <button type="button" id="speichern">Speichern (zum Fortsetzen)</button>
+        <button type="button" id="drucken">Drucken / als PDF für die Akte</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="kein-druck">
+    <h2>Lesezeichen für die Publikations-Plattform</h2>
+    <p class="hilfe">Einmalig: den Knopf mit der Maus in die Lesezeichenleiste ziehen (Leiste einblenden: Strg+Umschalt+B).</p>
+    <p><a id="lesezeichen-ausfuellen" class="knopf lesezeichen" href="#">BAnz ausfüllen</a></p>
+    <ol class="hilfe">
+      <li>Oben „Für das Lesezeichen kopieren“ klicken.</li>
+      <li>Auf der Publikations-Plattform die Veröffentlichung anlegen (Gesellschaftsbekanntmachungen › Gesellschaft auswählen › neue Veröffentlichung › Liquidation bzw. Kapitalherabsetzung) und auf „BAnz ausfüllen“ klicken. Beim ersten Mal fragt der Browser, ob die Seite die Zwischenablage lesen darf – „Zulassen“.</li>
+      <li>Im Fenster unten rechts „Automatisch ausfüllen“ drücken. Was nicht gefunden wird, steht rot: dann ins Feld der Plattform klicken und im Fenster beim passenden Wert „einsetzen“.</li>
+      <li>Alles prüfen; Bestellen/Absenden machen Sie selbst.</li>
+    </ol>
+    <details>
+      <summary>Fehlersuche: Formular-Felder auslesen</summary>
+      <p class="hilfe">Findet „Automatisch ausfüllen“ Felder nicht, braucht Claude die Feldliste. Dieses Lesezeichen liest nur die <strong>Bezeichnungen</strong> der Felder, keine Eingaben: auf der Seite der Plattform anklicken, „Kopieren“, an Claude schicken.</p>
+      <p><a id="lesezeichen" class="knopf lesezeichen" href="#">BAnz Felder auslesen</a></p>
+    </details>
+  </section>
+  <p class="stand">Rechtsstand 12/2026: § 65 Abs. 2, § 58 Abs. 1 GmbHG; § 267 AktG; § 82 Abs. 2 GenG.</p>
+</main>
+</body>
+</html>

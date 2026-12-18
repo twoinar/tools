@@ -11,6 +11,7 @@ on:
       - "scheidungsfolgen/**"
       - "abschrift/**"
       - "transparenzregister/**"
+      - "bundesanzeiger/**"
       - "telefonnotiz/**"
       - "anonymisierung/**"
       - "werkzeuge/intern-tools.json"

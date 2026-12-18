@@ -24,6 +24,12 @@
     "nach": "abschrift"
   },
   {
+    "ordner": "bundesanzeiger",
+    "titel": "📰 Bundesanzeiger: Liquidation und Kapitalherabsetzung",
+    "text": "Beschluss und Registeranmeldung auslesen, Gläubigeraufruf für den Bundesanzeiger, Ausfüll-Lesezeichen, Sperrjahr; alles lokal im Browser",
+    "nach": "transparenzregister"
+  },
+  {
     "ordner": "telefonnotiz",
     "titel": "📞 Telefonnotizen",
     "text": "Telefonnotiz statt Zettel: Anrufer, Rückrufnummer, Anliegen; Liste mit „erledigt“, Ablage auf Y:, mit Vorgangsnummer auch als PDF im Vorgang",

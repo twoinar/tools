@@ -1,0 +1,216 @@
+// Liest Gesellschafterbeschluss (Auflösung oder Kapitalherabsetzung), Registeranmeldung und Registerausdruck
+// und stellt die Angaben für die Veröffentlichung im Bundesanzeiger zusammen. Läuft vollständig im Browser.
+import {
+  glaetten, datumIso, euro, nameTeilen, schluessel, personenFinden, gesellschaftLesen, registerLesen,
+  anschriftLesen, uvzLesen, formErkennen, DATUM, DATUM_LANG, ORT, NAME_G, ZUSATZ,
+} from "./basis.js";
+
+// Rechtsformen, für die das Tool Texte kennt
+export const FORMEN = {
+  gmbh: { name: "GmbH", rubrik: "Gesellschaften mbH", organ: "Gesellschafterversammlung", kapital: "Stammkapital", vertreter: "Geschäftsführung" },
+  ug: { name: "UG (haftungsbeschränkt)", rubrik: "Gesellschaften mbH", organ: "Gesellschafterversammlung", kapital: "Stammkapital", vertreter: "Geschäftsführung" },
+  ag: { name: "Aktiengesellschaft", rubrik: "Aktiengesellschaften", organ: "Hauptversammlung", kapital: "Grundkapital", vertreter: "Vorstand" },
+  eg: { name: "eingetragene Genossenschaft", rubrik: "Genossenschaften", organ: "Generalversammlung", kapital: "", vertreter: "Vorstand" },
+};
+
+export const ANLAESSE = {
+  liquidation: "Auflösung / Liquidation – Gläubigeraufruf",
+  herabsetzung: "Kapitalherabsetzung – Bekanntmachung mit Gläubigeraufruf",
+};
+
+const BET = String.raw`(?:(?:EUR|€)\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?:\s*(?:EUR|€|Euro)\b)?|(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:EUR\b|€|Euro\b))`;
+const betrag = (m, i) => euro(m[i] || m[i + 1]);
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function zahlText(n) {
+  return Number(n || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+export function datumText(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+}
+
+// Worum geht es?
+export function anlassErkennen(t) {
+  const herab = (t.match(/Herabsetzung des (?:Stamm|Grund)kapitals|(?:Stamm|Grund)kapital(?:[^.]|\.(?=\d)){0,160}?herabgesetzt|Kapitalherabsetzung/g) || []).length;
+  const aufl = (t.match(/aufgelöst|Auflösung der (?:Gesellschaft|Genossenschaft)|Liquidat(?:ion|or|orin|oren)|Abwickler|\bi\.\s?L\./g) || []).length;
+  if (!herab && !aufl) return "";
+  return herab > aufl ? "herabsetzung" : "liquidation";
+}
+
+export function dokumentArt(roh) {
+  const t = glaetten(roh);
+  if (/Aktueller Ausdruck|Chronologischer Ausdruck|Eintragungsnachricht|Eintragungsmitteilung|wurde am .{0,30}eingetragen/i.test(t) && !/\berschien(?:en)?\b|Verhandelt/.test(t)) return "eintragung";
+  if (/[Zz]ur Eintragung in das (?:Handels|Genossenschafts)register|wird angemeldet|werden angemeldet|melde[nt]? (?:wir |ich )?(?:hiermit )?(?:zur Eintragung )?an\b/.test(t)) return "anmeldung";
+  if (/Gesellschafterversammlung|Gesellschafterbeschluss|Hauptversammlung|Generalversammlung|beschlie(?:ß|ss)t|beschlossen|Beschluss/i.test(t)) return "beschluss";
+  return "sonstiges";
+}
+
+const FIRMA = String.raw`([A-ZÀ-ÖØ-ÞĀ-ž0-9][\wÀ-ÖØ-öø-ÿĀ-ž&+.\-' ]{0,80}?\s${ZUSATZ})(?=\s*(?:i\.\s?L\.|in Liquidation|in Abwicklung)|[\s,;:"“”)]|\.(?:\s|$)|$)`;
+function firmaLesen(t, d) {
+  gesellschaftLesen(t, d);
+  if (d.firma) return;
+  let m;
+  if ((m = t.match(new RegExp(String.raw`(?:Gesellschafterversammlung|Hauptversammlung|Generalversammlung|Gesellschafter(?:in)?|Aktionär(?:in)?|Mitglieder(?:versammlung)?)\s+der\s+[„"]?${FIRMA}`)))
+    || (m = t.match(new RegExp(String.raw`(?:Handelsregistersache|Registersache|Betreff|Betr\.|Firma)\s*:?\s*[„"]?${FIRMA}`)))
+    || (m = t.match(new RegExp(String.raw`(?:HRB|GnR)\s*\d+\s*[A-Z]{0,3}\s*[-–:,]?\s*[„"]?${FIRMA}`)))) {
+    d.firma = m[1].replace(/^(?:die|der)\s+/i, "").replace(/\s+/g, " ").trim();
+  }
+}
+
+function sitzLesen(t, d) {
+  if (d.sitz || !d.firma) return;
+  const m = t.match(new RegExp(`${esc(d.firma)}(?:\\s*(?:i\\.\\s?L\\.|in Liquidation))?\\s*,?\\s*(?:mit (?:dem )?Sitz in|in)\\s+(${ORT})(?=[.,;]|\\s|$)`));
+  if (m) d.sitz = m[1].trim().replace(/\.$/, "");
+}
+
+function gerichtLesen(t, d) {
+  if (d.registergericht) return;
+  const m = t.match(new RegExp(`(?:Handels|Genossenschafts)registers?\\s+(?:des|beim|bei dem)\\s+Amtsgerichts?\\s+(${ORT})(?=\\s*(?:unter|,|HRB|GnR|\\.|$))`))
+    || t.match(new RegExp(`Amtsgericht\\s+(${ORT})\\s*,?\\s*(?:HRB|GnR)\\s*\\d`));
+  if (m) d.registergericht = m[1].trim();
+}
+
+function beschlussdatumLesen(t, d) {
+  if (d.beschlussdatum) return;
+  const m = t.match(new RegExp(String.raw`(?:Gesellschafterversammlung|Hauptversammlung|Generalversammlung|Gesellschafterbeschluss|Beschluss|Beschlüsse)[^.]{0,60}?\s(?:vom|am)\s+(${DATUM}|${DATUM_LANG})`));
+  if (m) d.beschlussdatum = datumIso(m[1]);
+}
+
+// Liquidatoren / Abwickler: Personen in Sätzen über die Bestellung
+export function liquidatorenLesen(t, personen) {
+  const liste = [];
+  const saetze = t.split(/(?<!\b(?:geb|Dr|Prof|Nr|Abs|Str|bzw|vgl|ca|St|i\.W|u|i\.L))\.\s+(?=[A-ZÀ-ÖØ-ÞĀ-ž§0-9])/);
+  const dazu = (p) => { if (p.nachname && !liste.some((x) => schluessel(x) === schluessel(p))) liste.push(p); };
+  for (const s of saetze) {
+    if (!/Liquidator|Abwickler/.test(s) || /abberufen|nicht mehr|beendet|Beendigung/.test(s)) continue;
+    const imSatz = personenFinden(s);
+    for (const m of s.matchAll(new RegExp(String.raw`(Herrn?|Frau)\s+(${NAME_G})(?=[\s,.]|$)`, "g"))) {
+      const n = nameTeilen(m[2]);
+      dazu(imSatz.find((x) => x.nachname === n.nachname) || personen.find((x) => x.nachname === n.nachname)
+        || { anrede: m[1].startsWith("Herr") ? "Herr" : "Frau", ...n });
+    }
+    for (const p of [...imSatz, ...personen]) if (p.vorname && s.includes(`${p.vorname} ${p.nachname}`)) dazu(p);
+  }
+  return liste.map((p) => ({ anrede: p.anrede || "", vorname: p.vorname || "", nachname: p.nachname || "", wohnort: p.wohnort || "" }));
+}
+
+// Kapitalherabsetzung: von … um … auf …
+export function herabsetzungLesen(t, d) {
+  const satz = t.match(new RegExp(String.raw`(?:Stamm|Grund)kapital[^.]{0,80}?von\s+${BET}[^.]{0,40}?\bum\s+${BET}[^.]{0,40}?\bauf\s+${BET}`))
+    || t.match(new RegExp(String.raw`(?:Stamm|Grund)kapital[^.]{0,80}?von\s+${BET}[^.]{0,40}?\bauf\s+${BET}`))
+    || t.match(new RegExp(String.raw`(?:Stamm|Grund)kapital[^.]{0,80}?\bum\s+${BET}[^.]{0,40}?\bauf\s+${BET}`));
+  if (satz) {
+    const vals = [];
+    for (let i = 1; i < satz.length; i += 2) if (satz[i] !== undefined || satz[i + 1] !== undefined) vals.push(betrag(satz, i));
+    const s = satz[0];
+    if (/von\s/.test(s) && /\bum\s/.test(s) && vals.length === 3) [d.kapitalAlt, d.herabsetzung, d.kapitalNeu] = vals;
+    else if (/von\s/.test(s) && vals.length === 2) { [d.kapitalAlt, d.kapitalNeu] = vals; d.herabsetzung = d.kapitalAlt - d.kapitalNeu; }
+    else if (vals.length === 2) { [d.herabsetzung, d.kapitalNeu] = vals; d.kapitalAlt = d.herabsetzung + d.kapitalNeu; }
+  }
+  const z = t.match(/(?:zum Zwecke?|zwecks|Zweck der Herabsetzung ist)\s+(?:der\s+|des\s+)?([^.;]{4,140}?)(?=\s+(?:herabgesetzt|beschlossen|wird|werden)\b|[.;])/);
+  if (z && !d.zweck) d.zweck = z[1].trim();
+  if (/vereinfacht|§\s*58a\s*GmbHG|§\s*229\s*AktG|Ausgleich von Wertminderungen|Deckung sonstiger Verluste/.test(t)) d.vereinfacht = true;
+}
+
+export function leer() {
+  return {
+    anlass: "", form: "gmbh", firma: "", sitz: "", geschaeftsanschrift: "", registergericht: "", registerart: "HRB",
+    registernummer: "", registerzusatz: "", uvz: "", urkundsdatum: "", beschlussdatum: "",
+    liquidatoren: [], kapitalAlt: 0, herabsetzung: 0, kapitalNeu: 0, zweck: "", vereinfacht: false,
+    namenNennen: false, unterzeichner: "", text: "", textEigen: false, veroeffentlicht: "", hinweise: [],
+  };
+}
+
+// Alle Dokumente zusammen auswerten
+export function auslesen(dokumente) {
+  const d = leer();
+  const reihe = ["beschluss", "anmeldung", "eintragung", "sonstiges"];
+  const sortiert = [...dokumente].sort((a, b) => reihe.indexOf(a.art) - reihe.indexOf(b.art));
+  let personen = [];
+  const alle = [];
+  for (const dok of sortiert) {
+    const t = glaetten(dok.text);
+    alle.push(t);
+    const neu = { ...leer() };
+    firmaLesen(t, neu);
+    sitzLesen(t, neu);
+    if (!d.firma && neu.firma) { d.firma = neu.firma; d.form = neu.form; }
+    if (!d.sitz && neu.sitz) d.sitz = neu.sitz;
+    anschriftLesen(t, neu);
+    if (neu.geschaeftsanschrift && !d.geschaeftsanschrift) d.geschaeftsanschrift = neu.geschaeftsanschrift;
+    registerLesen(t, d);
+    gerichtLesen(t, d);
+    if (dok.art === "beschluss") uvzLesen(t, d);
+    beschlussdatumLesen(t, d);
+    for (const p of personenFinden(t)) if (!personen.some((x) => schluessel(x) === schluessel(p))) personen.push(p);
+  }
+  const gesamt = alle.join(" ");
+  if (!d.sitz) sitzLesen(gesamt, d);
+  d.anlass = anlassErkennen(gesamt) || "liquidation";
+  const f = formErkennen(d.firma, gesamt);
+  d.form = FORMEN[f] ? f : "gmbh";
+  if (/UG\s*\(haftungsbeschränkt\)/.test(d.firma)) d.form = "ug";
+  if (!d.beschlussdatum) d.beschlussdatum = d.urkundsdatum;
+  if (d.anlass === "liquidation") d.liquidatoren = liquidatorenLesen(gesamt, personen);
+  else herabsetzungLesen(gesamt, d);
+  if (d.registerart === "HRB" && d.form === "eg") d.registerart = "GnR";
+  pruefen(d);
+  return d;
+}
+
+// Hinweise je nach Fall (Rechtslage Stand 12/2026)
+export function pruefen(d) {
+  const h = [];
+  if (d.anlass === "liquidation") {
+    if (!d.liquidatoren.length) h.push("Keine Liquidatoren erkannt. Bitte von Hand eintragen (oft die bisherigen Geschäftsführer, § 66 Abs. 1 GmbHG).");
+    if (d.form === "eg") h.push("Genossenschaft: Der Aufruf geht in die Blätter, die die Satzung für Bekanntmachungen bestimmt (§ 82 Abs. 2 GenG) – das muss nicht der Bundesanzeiger sein.");
+  } else {
+    if (d.vereinfacht) h.push("Die Urkunde spricht von einer vereinfachten Kapitalherabsetzung (Ausgleich von Wertminderungen/Verlusten, § 58a GmbHG bzw. § 229 AktG). Dafür ist KEIN Gläubigeraufruf im Bundesanzeiger nötig – bitte prüfen.");
+    if (d.form === "ag") h.push("Aktiengesellschaft: Bei der ordentlichen Kapitalherabsetzung weist das Registergericht in der Bekanntmachung der Eintragung auf das Recht auf Sicherheitsleistung hin (§ 225 Abs. 1 Satz 2 AktG). Eine eigene Veröffentlichung im Bundesanzeiger ist dafür nicht vorgeschrieben.");
+    if (d.form === "eg") h.push("Genossenschaft: Kapitalherabsetzung im Sinne des § 58 GmbHG gibt es nicht; bitte den Fall prüfen.");
+    if (d.kapitalAlt && d.kapitalNeu && Math.abs(d.kapitalAlt - d.herabsetzung - d.kapitalNeu) > 0.004) h.push("Die Beträge passen nicht zusammen (bisher − Herabsetzung ≠ neu). Bitte prüfen.");
+    if (d.form === "gmbh" && d.kapitalNeu && d.kapitalNeu < 25000) h.push("Das neue Stammkapital liegt unter 25.000 EUR (§ 58 Abs. 2 GmbHG i. V. m. § 5 Abs. 1 GmbHG) – nur zulässig, wenn zugleich erhöht wird oder in eine UG gewechselt wird. Bitte prüfen.");
+  }
+  d.hinweise = h;
+  return d;
+}
+
+export function firmaAnzeige(d) {
+  if (d.anlass !== "liquidation" || !d.firma || /i\.\s?L\.|in Liquidation|in Abwicklung/.test(d.firma)) return d.firma;
+  return `${d.firma} in ${d.form === "ag" ? "Abwicklung" : "Liquidation"}`;
+}
+
+export function unterzeichnerVorschlag(d) {
+  if (d.anlass === "herabsetzung") return FORMEN[d.form].vertreter === "Vorstand" ? "Der Vorstand" : "Die Geschäftsführung";
+  const ag = d.form === "ag";
+  const n = d.liquidatoren.filter((p) => p.nachname);
+  const alleFrauen = n.length && n.every((p) => p.anrede === "Frau");
+  let titel;
+  if (n.length > 1) titel = ag ? "Die Abwickler" : "Die Liquidatoren";
+  else if (alleFrauen) titel = ag ? "Die Abwicklerin" : "Die Liquidatorin";
+  else titel = ag ? "Der Abwickler" : "Der Liquidator";
+  if (!d.namenNennen || !n.length) return titel;
+  return `${titel}\n${n.map((p) => `${p.vorname} ${p.nachname}`.trim()).join(", ")}`;
+}
+
+export function textVorschlag(d) {
+  const firma = firmaAnzeige(d) || "[Firma]";
+  if (d.anlass === "liquidation") {
+    if (d.form === "ag") return "Die Gesellschaft ist aufgelöst. Die Gläubiger der Gesellschaft werden aufgefordert, ihre Ansprüche bei der Gesellschaft anzumelden.";
+    if (d.form === "eg") return "Die Genossenschaft ist aufgelöst. Die Gläubiger der Genossenschaft werden aufgefordert, sich bei ihr zu melden.";
+    return "Die Gesellschaft ist aufgelöst. Die Gläubiger der Gesellschaft werden aufgefordert, sich bei ihr zu melden.";
+  }
+  const F = FORMEN[d.form];
+  const datum = datumText(d.beschlussdatum) || "[Datum]";
+  const z = d.zweck ? ` zum Zwecke ${/^(?:der|des|zur|zum)\s/.test(d.zweck) ? "" : "der "}${d.zweck}` : "";
+  return `Die ${F.organ} der ${firma} hat am ${datum} beschlossen, das ${F.kapital || "Kapital"} der Gesellschaft von ${zahlText(d.kapitalAlt)} EUR um ${zahlText(d.herabsetzung)} EUR auf ${zahlText(d.kapitalNeu)} EUR${z} herabzusetzen. Die Gläubiger der Gesellschaft werden aufgefordert, sich bei der Gesellschaft zu melden.`;
+}
+
+// Sperrjahr: frühester Tag nach Ablauf eines Jahres seit der Veröffentlichung (§§ 187 Abs. 1, 188 Abs. 2 BGB)
+export function sperrjahrEnde(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return "";
+  const dt = new Date(Date.UTC(+m[1] + 1, +m[2] - 1, +m[3] + 1));
+  return dt.toISOString().slice(0, 10);
+}
