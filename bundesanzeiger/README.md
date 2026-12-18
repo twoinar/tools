@@ -48,6 +48,6 @@ Anklicken sofort aus; „Ausfüllen und weiter ›“ klickt danach „Weiter“
 
 `testdaten/mock-plattform.html` bildet diese Seiten nach.
 
-## Helferfenster (ab 1.3)
+## Helfer-Rahmen (ab 1.4)
 
-Die Plattform lädt bei jedem Schritt die ganze Seite neu; ein Lesezeichen-Fenster in der Seite verschwindet dabei. Deshalb öffnet „BAnz ausfüllen“ ein kleines Popup „BAnz-Helfer“ (gleiche Herkunft wie die Plattform). Der Code läuft dort weiter, prüft alle 0,6 s das Hauptfenster (`opener.document`) und zeigt auf jeder neu geladenen Seite das Ausfüll-Fenster und füllt die erkannte Seite einmal aus. Verbietet die Seite Skripte im Popup oder blockiert der Browser Popups, arbeitet das Lesezeichen wie bisher nur in der aktuellen Seite. Test: `testdaten/mock-plattform-neuladen.html?s=1`.
+Die Plattform lädt bei jedem Schritt die ganze Seite neu; ein Lesezeichen-Fenster in der Seite verschwindet dabei. Ein Popup (1.3) wurde von der echten Plattform beim Seitenwechsel abgetrennt (opener = null, vermutlich Cross-Origin-Opener-Policy). Deshalb zeigt „BAnz ausfüllen“ die Plattform im selben Tab in einem iframe (gleiche Adresse) an. Der Code bleibt im äußeren Tab, prüft alle 0,4 s das Dokument im Rahmen und füllt jede neu geladene Seite einmal aus. Lässt sich die Plattform nicht im Rahmen anzeigen (X-Frame-Options DENY), fällt es nach 10 s auf den alten Weg zurück (Lesezeichen je Seite). „Beenden“ lädt die aktuelle Seite ohne Rahmen. Test: `testdaten/mock-plattform-neuladen.html?s=1`.

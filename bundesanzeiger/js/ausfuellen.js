@@ -390,7 +390,7 @@ function banzAusfuellen(W, D0) {
     }
     protokoll = document.createElement("div");
     protokoll.setAttribute("style", "margin-top:6px;border-top:1px solid #ccc;padding-top:6px");
-    const zu = knopf(helfer ? "Beenden" : "Schließen", () => { box.remove(); delete window.__banzDaten; if (helfer) { clearInterval(wache); self.close(); } }, "margin-top:6px");
+    const zu = knopf(helfer ? "Beenden" : "Schließen", () => { box.remove(); delete window.__banzDaten; if (helfer) { clearInterval(wache); self.__banzBeenden?.(); } }, "margin-top:6px");
     mehr.append(sum, knopf("Automatisch (nach Beschriftungen)", () => automatisch(d), "margin:4px 0"), erkl, tabelle);
     inhalt.append(seite, auto, autoW, protokoll, mehr, zu);
     box.append(kopf, inhalt);
@@ -404,43 +404,40 @@ function banzAusfuellen(W, D0) {
     if (j.marke !== MARKE) throw new Error("falsche Daten");
     return j;
   }
-  // Helferfenster: bleibt offen, solange Seiten der Plattform neu geladen werden, und füllt jede erkannte Seite einmal aus
+  // Helfer-Rahmen: Die Plattform lädt bei jedem Schritt neu (und trennt Popups ab). Darum wird die Plattform im selben Tab
+  // in einem Rahmen (iframe, gleiche Adresse) angezeigt; dieser Code bleibt im Tab und füllt jede neu geladene Seite aus.
   function helferOeffnen(d) {
-    let w = null;
-    try { w = window.open("", "banz_helfer", "popup,width=420,height=230"); } catch { /* blockiert */ }
-    if (!w) return false;
-    try { w.__banzStopp?.(); } catch { /* */ }
-    const code = `(${banzAusfuellen.toString()})`;
-    const daten = JSON.stringify(d).replace(/</g, "\\u003c");
-    const html = `<!doctype html><meta charset="utf-8"><title>BAnz-Helfer</title>
-<body style="font:14px system-ui,sans-serif;margin:12px;color:#000">
-<div style="font-weight:600;color:#1f5f99">Bundesanzeiger-Helfer läuft</div>
-<div id="f" style="margin:4px 0"></div>
-<div style="color:#555">Dieses kleine Fenster bitte offen lassen (es darf hinter der Plattform liegen). Auf jeder Seite der Plattform erscheint das Ausfüll-Fenster von selbst.</div>
-<div id="s" style="margin-top:6px;color:#1a7f37"></div>
-<button id="x" style="margin-top:8px">Beenden</button>
-<script>
-const F = ${code.replace(/<\/script/gi, "<\\/script")};
-const D = ${daten};
-document.getElementById("f").textContent = D.firmaAnzeige || D.firma;
-let doc = null;
-const t = setInterval(() => {
-  let o = null;
-  try { o = opener; if (!o || o.closed) { document.getElementById("s").textContent = "Plattform-Fenster ist zu."; return; }
-    const dd = o.document;
-    if (!dd || !dd.body || dd.readyState === "loading" || dd === doc) return;
-    doc = dd; F(o, D); document.getElementById("s").textContent = "Aktiv auf: " + (dd.title || o.location.pathname);
-  } catch (e) { document.getElementById("s").textContent = "Wartet auf eine Seite der Plattform …"; }
-}, 600);
-window.__banzStopp = () => clearInterval(t);
-document.getElementById("x").onclick = () => { clearInterval(t); try { opener.document.getElementById("banz-ausfuellen")?.remove(); } catch (e) {} close(); };
-window.__banzLaeuft = true;
-<\/script>`;
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-    if (!w.__banzLaeuft) { w.close(); return false; }   // Seite verbietet Skripte im Helferfenster
-    try { self.focus(); } catch { /* */ }
+    if (self.__banzNeu) { self.__banzNeu(d); return true; }   // Helfer läuft schon: neue Daten übernehmen
+    if (window !== window.top) return false;
+    let rahmen;
+    try {
+      rahmen = document.createElement("iframe");
+      rahmen.src = location.href;
+      rahmen.setAttribute("style", "position:fixed;inset:0;width:100vw;height:100vh;border:0;margin:0;z-index:2147483646;background:#fff");
+      document.body.append(rahmen);
+      document.documentElement.style.overflow = "hidden";
+    } catch { return false; }
+    self.__banzRahmen = rahmen;
+    let doc = null, versuche = 0;
+    const t = setInterval(() => {
+      let dd = null;
+      try { dd = rahmen.contentDocument; } catch { dd = null; }
+      if (!dd || dd.URL === "about:blank") {
+        if (++versuche > 25) {   // Plattform lässt sich nicht im Rahmen anzeigen: zurück zur normalen Seite
+          clearInterval(t); rahmen.remove(); document.documentElement.style.overflow = ""; delete self.__banzRahmen;
+          fenster(d); log("Der Helfer kann hier nicht dauerhaft laufen – Lesezeichen bitte auf jeder Seite anklicken.", false);
+          if (seiteErkennen()) seiteAusfuellen(d, false);
+        }
+        return;
+      }
+      versuche = 0;
+      if (!dd.body || dd.readyState === "loading" || dd === doc) return;
+      doc = dd;
+      try { document.title = dd.title; history.replaceState(null, "", rahmen.contentWindow.location.href); } catch { /* */ }
+      banzAusfuellen(rahmen.contentWindow, d);
+    }, 400);
+    self.__banzNeu = (nd) => { d = nd; doc = null; };
+    self.__banzBeenden = () => { clearInterval(t); let u = location.href; try { u = rahmen.contentWindow.location.href; } catch { /* */ } location.href = u; };
     return true;
   }
 
@@ -472,10 +469,9 @@ window.__banzLaeuft = true;
     }
     const los = (d) => {
       window.__banzDaten = d;
-      if (helferOeffnen(d)) return;   // ab jetzt bedient das Helferfenster jede Seite
+      if (helferOeffnen(d)) return;   // ab jetzt bedient der Helfer jede Seite in diesem Tab
       fenster(d);
-      log("Hinweis: Helferfenster ging nicht auf (Popup blockiert?) – dann auf jeder Seite das Lesezeichen neu anklicken.", false);
-      if (seiteErkennen()) seiteAusfuellen(d, false);
+            if (seiteErkennen()) seiteAusfuellen(d, false);
     };
     // immer zuerst die frisch kopierten Daten nehmen, erst dann die zuletzt benutzten
     let d = null;
