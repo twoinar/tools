@@ -234,7 +234,13 @@ function banzAusfuellen(W, D0) {
       },
       weiter: () => document.querySelector('input[type=submit][name="(page.navid=eorder_choose_customertoeorder_choose_customer_refresh)"]'), weiterText: "Filtern ›" },
     { name: "Auftrag: Veröffentlichungsbereich", da: () => document.querySelector('input[name="publication.selected_category"]'),
-      tun: (d) => log(radio("publication.selected_category", d.kategorie) ? `Bereich: ${d.bereich}` : `Bereich „${d.bereich}“ bitte selbst wählen`, true),
+      tun: (d) => {
+        // ältere kopierte Daten haben keinen Bereich: aus der Rechtsform ableiten (GmbH/UG 6-9, AG 6-7, eG 6-10)
+        const rf = `${d.rechtsform || ""} ${d.firma || ""}`;
+        const kat = d.kategorie || (/aktien|\bAG\b|\bSE\b/i.test(rf) ? "6-7" : /genossen|\beG\b/i.test(rf) ? "6-10" : "6-9");
+        const ber = d.bereich || { "6-7": "Aktiengesellschaften (AG, SE)", "6-10": "Genossenschaften (eG, SCE)", "6-9": "Gesellschaften mit beschränkter Haftung" }[kat];
+        log(radio("publication.selected_category", kat) ? `Bereich: ${ber}` : `Bereich „${ber}“ bitte selbst wählen`, true);
+      },
       weiter: () => document.querySelector('input[type=submit][name="(page.navid=eorder_categorytoeorder_category2)"]') },
     { name: "Auftrag: Art des Auftrags", da: () => document.querySelector('input[type=radio][name$=":message-type-radio"]'),
       tun: () => log(radio(":message-type-radio", "NEW", true) ? "Eine neue Veröffentlichung" : "bitte „Eine neue Veröffentlichung“ wählen", true) },
