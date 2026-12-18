@@ -26,7 +26,7 @@
 <select name="accountdata.client.ba_publishingdata.company_type_id"><option>Bitte wählen Sie</option><option value="6">keine spezielle Gesellschaftsart [6]</option><option value="1">Kreditinstitut [1]</option></select>
 <select name="accountdata.client.ba_publishingdata.financial_year_day"><option>Tag</option><option>30</option><option>31</option></select>
 <select name="accountdata.client.ba_publishingdata.financial_year_month"><option>Monat</option><option value="11">November [11]</option><option value="12">Dezember [12]</option></select>
-<input type="submit" name="(page.navid=reg_companyextratoreg_addressdata)" value="Weiter"></section>
+<input type="submit" name="(page.navid=reg_companyextratoreg_companyconfirm)" value="Zurück"> <input type="submit" name="(page.navid=reg_companyextratoreg_addressdata)" value="Weiter"></section>
 <section id="s5"><h2>Anschrift</h2>
 <input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.company">
 <select name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.ba_country_id"><option>Bitte wählen Sie</option><option value="40">Dänemark [40]</option><option value="1">Deutschland [1]</option></select>
@@ -34,7 +34,7 @@
 <input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.street">
 <input name="accountdata.client.ba_publishingdata.customer_sign">
 <input name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.firstname" value="">
-<input type="submit" name="(page.navid=reg_addressdatatoreg_billingdata)" value="Weiter"></section>
+<input type="submit" name="(page.navid=reg_addressdatatoreg_companyextra)" value="Zurück"> <input type="submit" name="(page.navid=reg_addressdatatoreg_billingdata)" value="Weiter"></section>
 <section id="s6"><h2>Kunden</h2>
 <input name="client_list.clientnumber"><input name="client_list.company" value="alt"><input name="client_list.customer_sign">
 <input type="submit" name="(page.navid=eorder_choose_customertoeorder_choose_customer_refresh)" value="Filtern"></section>
@@ -82,7 +82,7 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   window.__werte = [...document.querySelectorAll("input,select,textarea")].map((x) => x.type === "radio" || x.type === "checkbox" ? x.checked : x.value);
   sessionStorage.setItem("seite" + (i + 1), JSON.stringify(window.__werte));
-  location.search = "?s=" + (i + 2);
+  location.search = "?s=" + (/zurück/i.test(b.value || "") ? i : i + 2);
 });
 </script>
 </body></html>
