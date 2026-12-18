@@ -7,10 +7,10 @@ import {
 
 // Rechtsformen, für die das Tool Texte kennt
 export const FORMEN = {
-  gmbh: { name: "GmbH", rubrik: "Gesellschaften mbH", organ: "Gesellschafterversammlung", kapital: "Stammkapital", vertreter: "Geschäftsführung" },
-  ug: { name: "UG (haftungsbeschränkt)", rubrik: "Gesellschaften mbH", organ: "Gesellschafterversammlung", kapital: "Stammkapital", vertreter: "Geschäftsführung" },
-  ag: { name: "Aktiengesellschaft", rubrik: "Aktiengesellschaften", organ: "Hauptversammlung", kapital: "Grundkapital", vertreter: "Vorstand" },
-  eg: { name: "eingetragene Genossenschaft", rubrik: "Genossenschaften", organ: "Generalversammlung", kapital: "", vertreter: "Vorstand" },
+  gmbh: { name: "GmbH", rubrik: "Gesellschaften mit beschränkter Haftung", organ: "Gesellschafterversammlung", kapital: "Stammkapital", vertreter: "Geschäftsführung" },
+  ug: { name: "UG (haftungsbeschränkt)", rubrik: "Gesellschaften mit beschränkter Haftung", organ: "Gesellschafterversammlung", kapital: "Stammkapital", vertreter: "Geschäftsführung" },
+  ag: { name: "Aktiengesellschaft", rubrik: "Aktiengesellschaften (AG, SE)", organ: "Hauptversammlung", kapital: "Grundkapital", vertreter: "Vorstand" },
+  eg: { name: "eingetragene Genossenschaft", rubrik: "Genossenschaften (eG, SCE)", organ: "Generalversammlung", kapital: "", vertreter: "Vorstand" },
 };
 
 export const ANLAESSE = {
@@ -145,6 +145,7 @@ export function leer() {
     registernummer: "", registerzusatz: "", uvz: "", urkundsdatum: "", beschlussdatum: "",
     liquidatoren: [], kapitalAlt: 0, herabsetzung: 0, kapitalNeu: 0, zweck: "", vereinfacht: false,
     namenNennen: false, unterzeichner: "", text: "", textEigen: false, veroeffentlicht: "", hinweise: [],
+    wirksam: "", wirksamZum: false, termin: "", terminEigen: false, gjEnde: "31.12.",
   };
 }
 
@@ -178,6 +179,7 @@ export function auslesen(dokumente) {
   d.form = FORMEN[f] ? f : "gmbh";
   if (/UG\s*\(haftungsbeschränkt\)/.test(d.firma)) d.form = "ug";
   if (!d.beschlussdatum) d.beschlussdatum = d.urkundsdatum;
+  wirksamkeitLesen(gesamt, d);
   if (d.anlass === "liquidation") d.liquidatoren = liquidatorenLesen(gesamt, personen);
   else herabsetzungLesen(gesamt, d);
   if (d.registerart === "HRB" && d.form === "eg") d.registerart = "GnR";
@@ -239,4 +241,41 @@ export function sperrjahrEnde(iso) {
   if (!m) return "";
   const dt = new Date(Date.UTC(+m[1] + 1, +m[2] - 1, +m[3] + 1));
   return dt.toISOString().slice(0, 10);
+}
+
+// Wirksamkeit („aufgelöst mit Wirkung zum 31.12.2026“, „mit Ablauf des …“, „mit Wirkung ab/vom …“)
+export function wirksamkeitLesen(t, d) {
+  const m = t.match(new RegExp(String.raw`(?:mit Wirkung|wirksam)\s+(zum|ab|vom|mit Ablauf des|zum Ablauf des)\s+(${DATUM}|${DATUM_LANG})`))
+    || t.match(new RegExp(String.raw`(mit Ablauf des)\s+(${DATUM}|${DATUM_LANG})`));
+  if (!m) return;
+  d.wirksam = datumIso(m[2]);
+  d.wirksamZum = /zum|Ablauf/.test(m[1]);
+}
+
+// Erscheinungstag: Montag bis Freitag ohne bundeseinheitliche Feiertage (Neujahr, Karfreitag, Ostermontag,
+// 1. Mai, Himmelfahrt, Pfingstmontag, 3. Oktober, 25./26. Dezember)
+function ostern(j) {
+  const a = j % 19, b = Math.floor(j / 100), c = j % 100, dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), monat = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(j, monat - 1, tag);
+}
+export function erscheinungstag(dt) {
+  const tag = 86400000;
+  for (let n = 0; n < 15; n++) {
+    const x = new Date(dt.getTime() + n * tag);
+    const j = x.getUTCFullYear(), md = `${x.getUTCMonth() + 1}-${x.getUTCDate()}`, o = ostern(j);
+    const feiertag = ["1-1", "5-1", "10-3", "12-25", "12-26"].includes(md) || [-2, 1, 39, 50].some((v) => x.getTime() === o + v * tag);
+    if (x.getUTCDay() !== 0 && x.getUTCDay() !== 6 && !feiertag) return x;
+  }
+  return dt;
+}
+// Vorschlag für den Veröffentlichungstermin: frühestens mit Wirksamwerden; liegt das in der Vergangenheit → "" (übliche Bearbeitungszeit)
+export function terminVorschlag(d, heute = new Date()) {
+  const m = String(d.wirksam || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return "";
+  let dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + (d.wirksamZum ? 1 : 0)));
+  const morgen = Date.UTC(heute.getFullYear(), heute.getMonth(), heute.getDate() + 1);
+  if (dt.getTime() <= morgen) return "";
+  return erscheinungstag(dt).toISOString().slice(0, 10);
 }
