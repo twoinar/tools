@@ -3,14 +3,14 @@ import * as pdfjs from "../vendor/pdf.min.mjs";
 import { euro, anschriftZerlegen } from "./basis.js";
 import {
   auslesen, dokumentArt, leer, pruefen, FORMEN, ANLAESSE, textVorschlag, unterzeichnerVorschlag, firmaAnzeige,
-  sperrjahrEnde, datumText, zahlText,
+  sperrjahrEnde, datumText, zahlText, terminVorschlag,
 } from "./bekanntmachung.js";
 import { ausfuellenUrl } from "./ausfuellen.js";
 import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.1";
+const VERSION = "1.2";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null };
 const DOKUMENTARTEN = { beschluss: "Beschluss", anmeldung: "Registeranmeldung", eintragung: "Registerausdruck / Eintragung", sonstiges: "sonstiges Dokument" };
@@ -125,6 +125,7 @@ function fehlende() {
 // Text und Unterzeichner folgen den Angaben, solange sie nicht von Hand geändert wurden
 function vorschlaege() {
   const d = zustand.d;
+  if (!d.terminEigen) { d.termin = terminVorschlag(d); $("#termin").value = d.termin; }
   if (!d.textEigen) { d.text = textVorschlag(d); $("#text").value = d.text; }
   if (!d.unterzEigen) { d.unterzeichner = unterzeichnerVorschlag(d); $("#unterzeichner").value = d.unterzeichner; }
 }
@@ -173,6 +174,9 @@ function anzeigen() {
   const nn = $("#namen-nennen");
   nn.checked = !!d.namenNennen;
   nn.onchange = () => { d.namenNennen = nn.checked; geaendert(); };
+  const te = $("#termin");
+  te.value = d.termin || "";
+  te.oninput = () => { d.termin = te.value; d.terminEigen = true; datenblatt(); };
   const t = $("#text");
   t.value = d.text || "";
   t.oninput = () => { d.text = t.value; d.textEigen = true; datenblatt(); };
@@ -217,6 +221,9 @@ function lesezeichenDaten() {
     registergericht: d.registergericht, registerart: d.registerart, registernummer: d.registernummer,
     register: [d.registerart, d.registernummer].filter(Boolean).join(" "),
     strasse: a.strasse, hausnummer: a.hausnummer, plz: a.plz, ort: a.ort, text: d.text, unterzeichner: d.unterzeichner,
+    uvz: d.uvz, termin: datumText(d.termin), gjEnde: d.gjEnde || "31.12.",
+    anlassText: d.anlass === "liquidation" ? "Liquidation" : "Kapitalherabsetzung",
+    kategorie: { gmbh: "6-9", ug: "6-9", ag: "6-7", eg: "6-10" }[d.form], bereich: FORMEN[d.form].rubrik,
   };
 }
 
@@ -235,14 +242,15 @@ function datenblatt() {
   const art = d.anlass === "liquidation" ? "Liquidation (Gläubigeraufruf)" : "Kapitalherabsetzung";
   $("#weg").replaceChildren(keinAufruf
     ? el("strong", { text: "Nach den Hinweisen oben ist hier voraussichtlich keine Veröffentlichung im Bundesanzeiger nötig. Bitte prüfen." })
-    : el("span", {}, "Weg auf der Publikations-Plattform: ", el("strong", { text: `Veröffentlichen › Gesellschaftsbekanntmachungen › ${F.rubrik} › Gesellschaft wählen › Eine neue Veröffentlichung › ${art}` }), ". Ist die Gesellschaft dort noch nicht angelegt, die Angaben unten verwenden."));
+    : el("span", {}, "Weg auf der Publikations-Plattform: ", el("strong", { text: `Kunde anlegen (Kennzeichen = UVZ) › Veröffentlichen › Kunde wählen › ${F.rubrik} › Eine neue Veröffentlichung › ${art}` }), ". Ist die Gesellschaft dort noch nicht angelegt, die Angaben unten verwenden."));
   const zeilen = [
     ["Firma", d.firma], ["Firma mit Zusatz", firmaAnzeige(d) !== d.firma ? firmaAnzeige(d) : ""], ["Rechtsform", F.name], ["Sitz", d.sitz],
     ["Registergericht", d.registergericht ? `Amtsgericht ${d.registergericht}` : ""], ["Register", [d.registerart, d.registernummer].filter(Boolean).join(" ")],
     ["Straße / Hausnummer", [a.strasse, a.hausnummer].filter(Boolean).join(" ")], ["PLZ / Ort", [a.plz, a.ort].filter(Boolean).join(" ")],
-    ["Beschluss vom", datumText(d.beschlussdatum)], ["Text", d.text], ["Unterzeichner", d.unterzeichner],
+    ["Beschluss vom", datumText(d.beschlussdatum)], ["Kennzeichen / Ihr Zeichen (UVZ)", d.uvz],
+    ["Termin", d.termin ? `${datumText(d.termin)} (Auswahl eines Termins)` : "übliche Bearbeitungszeit"], ["Text", d.text], ["Unterzeichner", d.unterzeichner],
   ];
-  const pflicht = ["Firma", "Sitz", "Registergericht", "Register", "Text"];
+  const pflicht = ["Firma", "Sitz", "Registergericht", "Register", "Kennzeichen / Ihr Zeichen (UVZ)", "Text"];
   const tabelle = el("table", {}, ...zeilen.filter(([k, v]) => v || pflicht.includes(k)).map(([k, v]) => {
     const knopf = el("button", { type: "button", class: "klein", text: "Kopieren" });
     knopf.onclick = () => kopieren(v, knopf);

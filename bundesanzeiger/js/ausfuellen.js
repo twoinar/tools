@@ -6,6 +6,7 @@
 function banzAusfuellen() {
   const MARKE = "BANZ-AUSFUELLEN-1";
   const norm = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
+  const warte = (ms) => new Promise((r) => setTimeout(r, ms));
   const sichtbar = (e) => !!(e && (e.offsetWidth || e.offsetHeight || e.getClientRects().length));
   let box = null, protokoll = null, letztes = null;
 
@@ -133,6 +134,158 @@ function banzAusfuellen() {
     log("Bitte alles prüfen. Absenden/Bestellen machen Sie selbst.");
   }
 
+
+  // ---------- Seiten der Publikations-Plattform (Feldnamen Stand 18.12.2026) ----------
+  const q = (sel) => [...document.querySelectorAll(sel)].find((e) => e.type === "hidden" || sichtbar(e) || e.type === "radio" || e.tagName === "SELECT") || null;
+  const nameEndet = (endung, tag = "input, select, textarea") => q(`${tag.split(",").map((t) => `${t.trim()}[name$="${endung}"]`).join(",")}`);
+  function radio(name, wert, endet = false) {
+    const r = [...document.querySelectorAll(`input[type=radio]${endet ? `[name$="${name}"]` : `[name="${CSS.escape(name)}"]`}`)].find((e) => e.value === wert);
+    if (!r) return false;
+    if (!r.checked) r.click();
+    if (!r.checked) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+    return true;
+  }
+  function wahl(e, ...texte) {
+    // Auswahlliste nach Optionstext (Anfang oder enthalten); bootstrap-select (selectpicker) mit auffrischen
+    if (!e) return false;
+    const opts = [...e.options];
+    let o = null;
+    for (const t of texte.map(norm)) { o = opts.find((x) => norm(x.text) === t) || opts.find((x) => norm(x.text).startsWith(t)) || opts.find((x) => norm(x.text).includes(t)); if (o) break; }
+    if (!o) return false;
+    e.value = o.value;
+    o.selected = true;
+    e.dispatchEvent(new Event("change", { bubbles: true }));
+    try { if (window.jQuery) { window.jQuery(e).trigger("change"); if (window.jQuery.fn.selectpicker) window.jQuery(e).selectpicker("refresh"); } } catch { /* */ }
+    return true;
+  }
+  function leeren(e) {
+    if (!e) return;
+    if (e.tagName === "SELECT") { if (e.selectedIndex > 0) { e.selectedIndex = 0; e.dispatchEvent(new Event("change", { bubbles: true })); try { window.jQuery?.(e).selectpicker?.("refresh"); } catch { /* */ } } }
+    else if (e.type === "checkbox") { if (e.checked) e.click(); }
+    else if (e.value) tippen(e, "");
+  }
+  const setz = (e, wert, titel) => { if (!e) { log(`${titel}: Feld nicht gefunden`, false); return false; } tippen(e, wert); log(`${titel}: ${wert || "(leer)"}`); return true; };
+  function weiterKnopf() {
+    return [...document.querySelectorAll("button.btn-next, button")].find((b) => sichtbar(b) && /^weiter$/i.test(b.textContent.trim()) && !b.closest("#banz-ausfuellen"))
+      || [...document.querySelectorAll("input[type=submit][name*='page.navid=']")].find((b) => /to(?:reg_companydata\)|reg_companyconfirm\)|reg_addressdata\)|reg_billingdata\)|reg_upgradedata\)|eorder_category2\))/.test(b.name) && !/_change\)|_search\)/.test(b.name) && sichtbar(b))
+      || null;
+  }
+  function gericht(e, d) {
+    // "Frankfurt (Oder)" ↔ "Frankfurt/Oder", "Charlottenburg (Berlin)" ↔ "Berlin (Charlottenburg)"
+    if (!e) return false;
+    const w = new Set(norm(d.registergericht).split(" ").filter(Boolean));
+    const o = [...e.options].find((x) => { const v = norm(x.text).split(" ").filter(Boolean); return v.length && v.length === w.size && v.every((t) => w.has(t)); })
+      || [...e.options].find((x) => norm(x.text) && norm(x.text).split(" ")[0] === norm(d.registergericht).split(" ")[0]);
+    return o ? wahl(e, o.text) : false;
+  }
+
+  const SEITEN = [
+    { name: "Kunde anlegen: Kundenart", da: () => document.querySelector('input[name="accountdata.client.ba_publishingdata.customer_type_and_descision"]'),
+      tun: () => log(radio("accountdata.client.ba_publishingdata.customer_type_and_descision", "company_a") ? "Kundenart: Firma mit Sitz in Deutschland, eingetragen im Register" : "Kundenart nicht gefunden", true) },
+    { name: "Kunde anlegen: Registerzuordnung", da: () => document.querySelector('input[name="accountdata.client.ba_publishingdata.register_assignment"]'),
+      tun: () => log(radio("accountdata.client.ba_publishingdata.register_assignment", "company_register") ? "Handels-/Genossenschaftsregister gewählt" : "Registerzuordnung nicht gefunden", true) },
+    { name: "Kunde anlegen: Firma im Register wählen", da: () => document.querySelector('input[type=radio][name="accountdata.registered_company_list.selected"]'),
+      tun: (d) => {
+        const r = [...document.querySelectorAll('input[type=radio][name="accountdata.registered_company_list.selected"]')];
+        const lab = (e) => norm((document.querySelector(`label[for="${CSS.escape(e.id)}"]`) || e.closest("label") || e.parentElement || {}).textContent);
+        const f = norm(d.firma);
+        const t = r.length === 1 ? r[0] : r.find((e) => lab(e) === f) || r.find((e) => lab(e).startsWith(f));
+        if (t) { t.click(); log(`Treffer gewählt: ${lab(t) || "einziger Treffer"}`); } else log(`${r.length} Treffer – bitte den richtigen selbst anklicken`, false);
+      },
+      weiter: () => document.querySelector('input[type=submit][name="(page.navid=reg_companydatatoreg_companyconfirm)"]') },
+    { name: "Kunde anlegen: Firma im Register suchen", da: () => document.querySelector('[name="accountdata.registered_company_list.register_court"]'),
+      tun: (d) => {
+        const g = document.querySelector('[name="accountdata.registered_company_list.register_court"]');
+        log(gericht(g, d) ? `Registergericht: ${g.options[g.selectedIndex].text}` : `Registergericht „${d.registergericht}“ bitte selbst wählen`, !!g.value && g.selectedIndex > 0);
+        log(wahl(document.querySelector('[name="accountdata.registered_company_list.register_type"]'), `[${d.registerart}]`.toLowerCase().replace(/[[\]]/g, ""), d.registerart) ? `Registerart: ${d.registerart}` : "Registerart bitte selbst wählen", true);
+        setz(document.querySelector('[name="accountdata.registered_company_list.register_number"]'), d.registernummer, "Registernummer");
+        setz(document.querySelector('[name="accountdata.registered_company_list.company_name_index"]'), d.firma, "Firmenname");
+      },
+      weiter: () => document.querySelector('input[type=submit][name="(page.navid=reg_companydatatoreg_companydata_search)"]'), weiterText: "Suchen ›" },
+    { name: "Kunde anlegen: Weitere Firmendaten", da: () => document.querySelector('[name="accountdata.client.ba_publishingdata.company_type_id"]'),
+      tun: (d) => {
+        log(wahl(document.querySelector('[name="accountdata.client.ba_publishingdata.company_type_id"]'), "keine spezielle Gesellschaftsart") ? "Gesellschaftsart: keine spezielle" : "Gesellschaftsart bitte wählen", true);
+        const [tag, monat] = String(d.gjEnde || "31.12.").split(".").map((x) => parseInt(x, 10));
+        const t = document.querySelector('[name="accountdata.client.ba_publishingdata.financial_year_day"]'), m = document.querySelector('[name="accountdata.client.ba_publishingdata.financial_year_month"]');
+        const ok = wahl(t, String(tag)) && m && (() => { const o = [...m.options].find((x) => new RegExp(`\\[${monat}\\]`).test(x.text) || x.value === String(monat)); if (!o) return false; m.value = o.value; m.dispatchEvent(new Event("change", { bubbles: true })); return true; })();
+        log(ok ? `Geschäftsjahresende: ${tag}.${monat}.` : "Geschäftsjahresende bitte wählen", !!ok);
+      } },
+    { name: "Kunde anlegen: Anschrift", da: () => document.querySelector('[name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.company"]'),
+      tun: (d) => {
+        const P = "accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.";
+        const f = (n) => document.querySelector(`[name="${P}${n}"]`);
+        setz(f("company"), d.firma, "Name der Firma");
+        log(wahl(f("ba_country_id"), "Deutschland") ? "Staat: Deutschland" : "Staat bitte wählen", true);
+        setz(f("zipcode"), d.plz, "PLZ");
+        setz(f("town"), d.ort, "Ort");
+        setz(f("street"), [d.strasse, d.hausnummer].filter(Boolean).join(" "), "Straße + Hausnummer");
+        setz(document.querySelector('[name="accountdata.client.ba_publishingdata.customer_sign"]'), d.uvz, "Kennzeichen (UVZ)");
+      } },
+    { name: "Auftrag: Kunden wählen", da: () => document.querySelector('[name="client_list.customer_sign"]'),
+      tun: (d) => {
+        if (!d.uvz) return log("Keine UVZ-Nr. im Tool – Kunde bitte über den Firmennamen suchen", false);
+        tippen(document.querySelector('[name="client_list.company"]'), "");
+        setz(document.querySelector('[name="client_list.customer_sign"]'), d.uvz, "Kennzeichen (UVZ)");
+        log("„Filtern“ drücken, dann den Kunden in der Liste anklicken.");
+      },
+      weiter: () => document.querySelector('input[type=submit][name="(page.navid=eorder_choose_customertoeorder_choose_customer_refresh)"]'), weiterText: "Filtern ›" },
+    { name: "Auftrag: Veröffentlichungsbereich", da: () => document.querySelector('input[name="publication.selected_category"]'),
+      tun: (d) => log(radio("publication.selected_category", d.kategorie) ? `Bereich: ${d.bereich}` : `Bereich „${d.bereich}“ bitte selbst wählen`, true),
+      weiter: () => document.querySelector('input[type=submit][name="(page.navid=eorder_categorytoeorder_category2)"]') },
+    { name: "Auftrag: Art des Auftrags", da: () => document.querySelector('input[type=radio][name$=":message-type-radio"]'),
+      tun: () => log(radio(":message-type-radio", "NEW", true) ? "Eine neue Veröffentlichung" : "bitte „Eine neue Veröffentlichung“ wählen", true) },
+    { name: "Auftrag: Art der Veröffentlichung", da: () => document.querySelector('select[name$=":publicationSelect"]'),
+      tun: (d) => log(wahl(document.querySelector('select[name$=":publicationSelect"]'), d.anlassText) ? `Art: ${d.anlassText}` : `„${d.anlassText}“ bitte selbst wählen`, true) },
+    { name: "Auftrag: Text und Unterzeichner", da: () => document.querySelector('[name$=":signerInput"]'),
+      tun: (d) => {
+        const t = document.querySelector('[name$=":firstStandardTextInput"]');
+        if (t && !t.value.trim() && d.text) setz(t, d.text, "Text");
+        else if (t) log("Standardtext der Plattform bleibt – bitte lesen");
+        setz(document.querySelector('[name$=":signerInput"]'), d.unterzeichner.replace(/\n/g, ", "), "Unterzeichner");
+      } },
+    { name: "Auftrag: Termin", da: () => document.querySelector('input[type=radio][name$=":date-type-group"]'),
+      tun: async (d) => {
+        if (d.termin) {
+          radio(":date-type-group", "2", true);
+          await warte(900);
+          const f = document.querySelector('input[name$=":customerDate1"]');
+          if (f) { tippen(f, d.termin); log(`Termin: ${d.termin} (Wirksamkeit)`); } else log(`„Auswahl eines Termins“: ${d.termin} bitte eintragen`, false);
+        } else log(radio(":date-type-group", "0", true) ? "Übliche Bearbeitungszeit" : "Termin bitte wählen", true);
+      } },
+    { name: "Auftrag: Rechnung", da: () => document.querySelector('[name$="bill-address-panel:company"]'),
+      tun: async (d) => {
+        const alle = [...document.querySelectorAll('[name*="bill-address-panel:"], [name*="receiver-address-panel:"]')].filter((e) => !/address-type-radio/.test(e.name));
+        for (const e of alle) leeren(e);
+        log("Vorbelegung (Name, Telefon, E-Mail …) geleert");
+        const b = (n) => document.querySelector(`[name$="bill-address-panel:${n}"]`);
+        setz(b("company"), d.firmaAnzeige || d.firma, "Rechnung an");
+        setz(b("publication.your_reference"), d.uvz, "Ihr Zeichen (UVZ)");
+        log(wahl(b("country-select"), "Deutschland") ? "Land: Deutschland" : "Land bitte wählen", true);
+        await warte(500);
+        setz(b("city-panel:zipcode"), d.plz, "PLZ");
+        setz(b("city-panel:city"), d.ort, "Ort");
+        radio("bill-address-panel:address-type-radio", "STREET", true);
+        await warte(300);
+        setz(b("street"), [d.strasse, d.hausnummer].filter(Boolean).join(" "), "Anschrift");
+        const mail = document.querySelector('[name$="receiver-address-panel:email"]');
+        if (mail) { mail.style.background = "#fff3b0"; mail.scrollIntoView({ block: "center" }); }
+        log("E-Mail für den Rechnungsversand bitte selbst eintragen und bestätigen", false);
+      } },
+  ];
+  function seiteErkennen() { return SEITEN.find((s) => s.da()) || null; }
+  async function seiteAusfuellen(d, weiter = false) {
+    protokoll.replaceChildren();
+    const s = seiteErkennen();
+    if (!s) { log("Diese Seite kenne ich nicht – „Automatisch (Beschriftungen)“ oder „einsetzen“ benutzen.", false); return; }
+    const t = document.createElement("div");
+    t.textContent = s.name;
+    t.style.fontWeight = "600";
+    protokoll.append(t);
+    await s.tun(d);
+    const w = (s.weiter && s.weiter()) || weiterKnopf();
+    if (weiter && w) { log("weiter …"); await warte(400); w.click(); }
+  }
+
   // ---------- Fenster ----------
   function fenster(d) {
     document.getElementById("banz-ausfuellen")?.remove();
@@ -180,13 +333,23 @@ function banzAusfuellen() {
       b.textContent = text;
       b.setAttribute("style", `cursor:pointer;padding:4px 8px;${stil}`);
       b.addEventListener("mousedown", (e) => e.preventDefault());
-      b.onclick = () => { try { fn(); } catch (err) { log(`Fehler: ${err.message}`, false); } };
+      b.onclick = async () => { b.disabled = true; try { await fn(); } catch (err) { log(`Fehler: ${err.message}`, false); } b.disabled = false; };
       return b;
     };
-    const auto = knopf("Automatisch ausfüllen", () => automatisch(d), "display:block;width:100%;margin:2px 0 8px;font-weight:600;background:#1f5f99;color:#fff;border:0;border-radius:4px;padding:7px");
+    const blau = "display:block;width:100%;margin:2px 0 6px;font-weight:600;background:#1f5f99;color:#fff;border:0;border-radius:4px;padding:7px";
+    const s = seiteErkennen();
+    const seite = document.createElement("div");
+    seite.textContent = s ? `Erkannt: ${s.name}` : "Seite nicht erkannt";
+    seite.setAttribute("style", "color:#555;margin-bottom:4px");
+    const auto = knopf("Diese Seite ausfüllen", () => seiteAusfuellen(d, false), blau);
+    const autoW = knopf("Ausfüllen und weiter ›", () => seiteAusfuellen(d, true), blau.replace("#1f5f99", "#1a7f37"));
+    const mehr = document.createElement("details");
+    const sum = document.createElement("summary");
+    sum.textContent = "Einzelne Werte einsetzen / andere Seiten";
+    sum.style.cursor = "pointer";
     const erkl = document.createElement("div");
-    erkl.textContent = "Oder: ins Feld der Plattform klicken, dann hier „einsetzen“.";
-    erkl.setAttribute("style", "color:#555;margin-bottom:4px");
+    erkl.textContent = "Ins Feld der Plattform klicken, dann hier „einsetzen“.";
+    erkl.setAttribute("style", "color:#555;margin:4px 0");
     const tabelle = document.createElement("div");
     const werte = [["firma", "Firma"], ["firmaAnzeige", "Firma mit Zusatz"], ["sitz", "Sitz"], ["rechtsform", "Rechtsform"], ["registergericht", "Registergericht"], ["register", "Register"],
       ["registernummer", "Registernummer"], ["strasse", "Straße"], ["hausnummer", "Hausnummer"], ["plz", "PLZ"], ["ort", "Ort"], ["text", "Text"], ["unterzeichner", "Unterzeichner"]];
@@ -208,7 +371,8 @@ function banzAusfuellen() {
     protokoll = document.createElement("div");
     protokoll.setAttribute("style", "margin-top:6px;border-top:1px solid #ccc;padding-top:6px");
     const zu = knopf("Schließen", () => { box.remove(); delete window.__banzDaten; }, "margin-top:6px");
-    inhalt.append(auto, erkl, tabelle, protokoll, zu);
+    mehr.append(sum, knopf("Automatisch (nach Beschriftungen)", () => automatisch(d), "margin:4px 0"), erkl, tabelle);
+    inhalt.append(seite, auto, autoW, protokoll, mehr, zu);
     box.append(kopf, inhalt);
     document.body.append(box);
     if (window.__banzPos) box.style.inset = window.__banzPos;
@@ -225,10 +389,10 @@ function banzAusfuellen() {
       alert("Bitte auf der Publikations-Plattform des Bundesanzeigers anklicken (Veröffentlichung erfassen).");
       return;
     }
-    if (window.__banzDaten) return fenster(window.__banzDaten);
+    if (window.__banzDaten) { fenster(window.__banzDaten); if (seiteErkennen()) seiteAusfuellen(window.__banzDaten, false); return; }
     let d = null;
     try { d = datenPruefen(await navigator.clipboard.readText()); } catch { /* keine Berechtigung oder andere Daten */ }
-    if (d) { window.__banzDaten = d; return fenster(d); }
+    if (d) { window.__banzDaten = d; fenster(d); if (seiteErkennen()) seiteAusfuellen(d, false); return; }
     document.getElementById("banz-ausfuellen")?.remove();
     const b = document.createElement("div");
     b.id = "banz-ausfuellen";

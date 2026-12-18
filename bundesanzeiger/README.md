@@ -24,3 +24,26 @@ Rechnungslegungsunterlagen, Stand 12/2026); bestellt wird über das Web-Formular
 `js/basis.js` ist eine Kopie von `transparenzregister/js/auslesen.js` (Firma, Sitz, Register, Personen), weil jedes
 Tool als eigener Ordner (auch nach „Tools intern“) kopiert wird. CSP `connect-src 'none'`; keine Daten verlassen den PC.
 `testdaten/`: nur erfundene Daten.
+
+## Seiten der Publikations-Plattform (Feldlisten von Thomas, 18.12.2026)
+
+Ab 1.2 erkennt „BAnz ausfüllen“ die Seite an festen Feldnamen (`SEITEN` in `js/ausfuellen.js`) und füllt sie beim
+Anklicken sofort aus; „Ausfüllen und weiter ›“ klickt danach „Weiter“. Nur Pflichtfelder (Wunsch Thomas).
+
+| Seite | Erkennung (name) | Aktion |
+|---|---|---|
+| Kundenart | `accountdata.client.ba_publishingdata.customer_type_and_descision` | `company_a` |
+| Registerzuordnung | `…register_assignment` | `company_register` |
+| Firma suchen | `accountdata.registered_company_list.register_court/_type/_number/company_name_index` | Gericht (Wortvergleich, „Frankfurt/Oder“), `[HRB]`, Nr., Firma; Knopf Suchen |
+| Treffer | radio `accountdata.registered_company_list.selected` | Treffer mit gleichem Namen |
+| Weitere Firmendaten | `…company_type_id`, `financial_year_day/month` | „keine spezielle Gesellschaftsart“, GJ-Ende (31.12.) |
+| Anschrift | `…houseaddress.company/ba_country_id/zipcode/town/street`, `…customer_sign` | Pflichtfelder + Kennzeichen = UVZ |
+| Kunden wählen | `client_list.customer_sign` | UVZ, dann „Filtern“ |
+| Bereich | `publication.selected_category` | GmbH/UG `6-9`, AG `6-7`, eG `6-10` |
+| Art des Auftrags (Wicket) | `…:message-type-radio` | `NEW` |
+| Art der Veröffentlichung | `…:publicationSelect` (bootstrap-select) | „Liquidation“ / „Kapitalherabsetzung“ |
+| Text | `…:firstStandardTextInput`, `…:signerInput` | Standardtext bleibt (nur wenn leer eigener Text); Unterzeichner |
+| Termin | `…:date-type-group` (0 üblich, 2 Termin, 1 schnell), `…:customerDate1` | Wirksamkeit in der Zukunft → Termin (nächster Erscheinungstag), sonst 0 |
+| Rechnung | `…bill-address-panel:*`, `…receiver-address-panel:*` | alles leeren (Vorbelegung Notar), Gesellschaft + UVZ eintragen; E-Mail von Hand |
+
+`testdaten/mock-plattform.html` bildet diese Seiten nach.
