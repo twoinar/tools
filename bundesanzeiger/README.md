@@ -44,7 +44,7 @@ Anklicken sofort aus; „Ausfüllen und weiter ›“ klickt danach „Weiter“
 | Art der Veröffentlichung | `…:publicationSelect` (bootstrap-select) | „Liquidation“ / „Kapitalherabsetzung“ |
 | Text | `…:firstStandardTextInput`, `…:signerInput` | Standardtext bleibt (nur wenn leer eigener Text); Unterzeichner |
 | Termin | `…:date-type-group` (0 üblich, 2 Termin, 1 schnell), `…:customerDate1` | Wirksamkeit in der Zukunft → Termin (nächster Erscheinungstag), sonst 0 |
-| Rechnung | `…bill-address-panel:*`, `…receiver-address-panel:*` | alles leeren (Vorbelegung Notar), Gesellschaft + UVZ eintragen; E-Mail von Hand |
+| Rechnung | `…bill-address-panel:*`, `…receiver-address-panel:*` | alles leeren (Vorbelegung Notar), Gesellschaft + UVZ eintragen; abweichende Versandadresse (receiver) = Liquidator mit Anschrift aus dem Beglaubigungsvermerk der Anmeldung; E-Mail von Hand |
 
 `testdaten/mock-plattform.html` bildet diese Seiten nach.
 

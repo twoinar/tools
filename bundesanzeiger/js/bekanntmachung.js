@@ -118,7 +118,12 @@ export function liquidatorenLesen(t, personen) {
     }
     for (const p of [...imSatz, ...personen]) if (p.vorname && s.includes(`${p.vorname} ${p.nachname}`)) dazu(p);
   }
-  return liste.map((p) => ({ anrede: p.anrede || "", vorname: p.vorname || "", nachname: p.nachname || "", wohnort: p.wohnort || "" }));
+  // Anschrift (z. B. aus dem Beglaubigungsvermerk) für die Rechnung
+  const anschrift = (p) => {
+    const alle = [p.anschrift, ...personen.filter((x) => schluessel(x) === schluessel(p)).map((x) => x.anschrift)].filter(Boolean);
+    return (alle.filter((a) => /\d{5}/.test(a)).sort((a, b) => b.length - a.length)[0] || "").replace(/,\s*[a-zäöü].*$/, "");
+  };
+  return liste.map((p) => ({ anrede: p.anrede || "", vorname: p.vorname || "", nachname: p.nachname || "", wohnort: p.wohnort || "", anschrift: anschrift(p) }));
 }
 
 // Kapitalherabsetzung: von … um … auf …
@@ -197,6 +202,7 @@ export function auslesen(dokumente) {
   const reihe = ["beschluss", "anmeldung", "eintragung", "sonstiges"];
   const sortiert = [...dokumente].sort((a, b) => reihe.indexOf(a.art) - reihe.indexOf(b.art));
   let personen = [];
+  const vermerk = [];   // Personen mit Anschrift aus der Anmeldung (Beglaubigungsvermerk)
   const alle = [];
   for (const dok of sortiert) {
     const t = glaetten(dok.text);
@@ -216,6 +222,7 @@ export function auslesen(dokumente) {
     if (!d.uvz) d.uvz = uvzFinden(t);
     beschlussdatumLesen(t, d);
     for (const p of personenFinden(t)) if (!personen.some((x) => schluessel(x) === schluessel(p))) personen.push(p);
+    if (dok.art === "anmeldung") for (const p of personenFinden(t)) if (/\d{5}/.test(p.anschrift || "")) vermerk.push(p);
   }
   const gesamt = alle.join(" ");
   if (!d.uvz) for (const dok of sortiert) if ((d.uvz = uvzAusDateiname(dok.name))) break;
@@ -227,7 +234,13 @@ export function auslesen(dokumente) {
   if (/UG\s*\(haftungsbeschränkt\)/.test(d.firma)) d.form = "ug";
   if (!d.beschlussdatum) d.beschlussdatum = d.urkundsdatum;
   wirksamkeitLesen(gesamt, d);
-  if (d.anlass === "liquidation") d.liquidatoren = liquidatorenLesen(gesamt, personen);
+  if (d.anlass === "liquidation") {
+    d.liquidatoren = liquidatorenLesen(gesamt, personen);
+    for (const l of d.liquidatoren) {
+      const v = vermerk.find((x) => schluessel(x) === schluessel(l));
+      if (v) l.anschrift = v.anschrift.replace(/,\s*[a-zäöü].*$/, "");
+    }
+  }
   else herabsetzungLesen(gesamt, d);
   if (d.registerart === "HRB" && d.form === "eg") d.registerart = "GnR";
   pruefen(d);
