@@ -10,7 +10,7 @@ import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.2";
+const VERSION = "1.3";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null };
 const DOKUMENTARTEN = { beschluss: "Beschluss", anmeldung: "Registeranmeldung", eintragung: "Registerausdruck / Eintragung", sonstiges: "sonstiges Dokument" };
@@ -221,7 +221,7 @@ function lesezeichenDaten() {
     registergericht: d.registergericht, registerart: d.registerart, registernummer: d.registernummer,
     register: [d.registerart, d.registernummer].filter(Boolean).join(" "),
     strasse: a.strasse, hausnummer: a.hausnummer, plz: a.plz, ort: a.ort, text: d.text, unterzeichner: d.unterzeichner,
-    uvz: d.uvz, termin: datumText(d.termin), gjEnde: d.gjEnde || "31.12.",
+    uvz: d.uvz, termin: datumText(d.termin),
     anlassText: d.anlass === "liquidation" ? "Liquidation" : "Kapitalherabsetzung",
     kategorie: { gmbh: "6-9", ug: "6-9", ag: "6-7", eg: "6-10" }[d.form], bereich: FORMEN[d.form].rubrik,
   };

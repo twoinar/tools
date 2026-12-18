@@ -3,7 +3,12 @@
 // nur von Hand. Zwei Wege: „Automatisch“ sucht die Felder über ihre Beschriftung; sonst ins Feld klicken und im
 // Fenster beim passenden Wert „einsetzen“ drücken (funktioniert in jedem Feld, auch im Text-Editor).
 
-function banzAusfuellen() {
+function banzAusfuellen(W, D0) {
+  // Im Helferfenster läuft dieser Code dauerhaft weiter und bedient die jeweils geladene Seite des Hauptfensters (W).
+  const helfer = !!W;
+  W = W || self;
+  const window = W, document = W.document, location = W.location, Event = W.Event, CSS = W.CSS;
+  const HTMLInputElement = W.HTMLInputElement, HTMLTextAreaElement = W.HTMLTextAreaElement;
   const MARKE = "BANZ-AUSFUELLEN-1";
   const norm = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -164,7 +169,7 @@ function banzAusfuellen() {
     else if (e.type === "checkbox") { if (e.checked) e.click(); }
     else if (e.value) tippen(e, "");
   }
-  const setz = (e, wert, titel) => { if (!e) { log(`${titel}: Feld nicht gefunden`, false); return false; } tippen(e, wert); log(`${titel}: ${wert || "(leer)"}`); return true; };
+  const setz = (e, wert, titel) => { if (!e) { log(`${titel}: Feld nicht gefunden`, false); return false; } tippen(e, wert); log(`${titel}: ${wert || "(leer – bitte von Hand eintragen)"}`, !!wert); return true; };
   function weiterKnopf() {
     return [...document.querySelectorAll("button.btn-next, button")].find((b) => sichtbar(b) && /^weiter$/i.test(b.textContent.trim()) && !b.closest("#banz-ausfuellen"))
       || [...document.querySelectorAll("input[type=submit][name*='page.navid=']")].find((b) => /to(?:reg_companydata\)|reg_companyconfirm\)|reg_addressdata\)|reg_billingdata\)|reg_upgradedata\)|eorder_category2\))/.test(b.name) && !/_change\)|_search\)/.test(b.name) && sichtbar(b))
@@ -205,10 +210,7 @@ function banzAusfuellen() {
     { name: "Kunde anlegen: Weitere Firmendaten", da: () => document.querySelector('[name="accountdata.client.ba_publishingdata.company_type_id"]'),
       tun: (d) => {
         log(wahl(document.querySelector('[name="accountdata.client.ba_publishingdata.company_type_id"]'), "keine spezielle Gesellschaftsart") ? "Gesellschaftsart: keine spezielle" : "Gesellschaftsart bitte wählen", true);
-        const [tag, monat] = String(d.gjEnde || "31.12.").split(".").map((x) => parseInt(x, 10));
-        const t = document.querySelector('[name="accountdata.client.ba_publishingdata.financial_year_day"]'), m = document.querySelector('[name="accountdata.client.ba_publishingdata.financial_year_month"]');
-        const ok = wahl(t, String(tag)) && m && (() => { const o = [...m.options].find((x) => new RegExp(`\\[${monat}\\]`).test(x.text) || x.value === String(monat)); if (!o) return false; m.value = o.value; m.dispatchEvent(new Event("change", { bubbles: true })); return true; })();
-        log(ok ? `Geschäftsjahresende: ${tag}.${monat}.` : "Geschäftsjahresende bitte wählen", !!ok);
+        // Geschäftsjahresende bleibt leer (optional, meist nicht bekannt)
       } },
     { name: "Kunde anlegen: Anschrift", da: () => document.querySelector('[name="accountdata.client.ba_publishingdata.ba_addressdata.houseaddress.company"]'),
       tun: (d) => {
@@ -223,10 +225,12 @@ function banzAusfuellen() {
       } },
     { name: "Auftrag: Kunden wählen", da: () => document.querySelector('[name="client_list.customer_sign"]'),
       tun: (d) => {
-        if (!d.uvz) return log("Keine UVZ-Nr. im Tool – Kunde bitte über den Firmennamen suchen", false);
-        tippen(document.querySelector('[name="client_list.company"]'), "");
-        setz(document.querySelector('[name="client_list.customer_sign"]'), d.uvz, "Kennzeichen (UVZ)");
-        log("„Filtern“ drücken, dann den Kunden in der Liste anklicken.");
+        // Firmenname und Kennzeichen (UVZ) zusammen; fehlt eins, nur das andere
+        if (!d.firma && !d.uvz) return log("Weder Firma noch UVZ im Tool – Kunde bitte selbst suchen", false);
+        const fa = document.querySelector('[name="client_list.company"]'), ke = document.querySelector('[name="client_list.customer_sign"]');
+        if (d.firma) setz(fa, d.firma, "Firmenname"); else if (fa) tippen(fa, "");
+        if (d.uvz) setz(ke, d.uvz, "Kennzeichen (UVZ)"); else if (ke) tippen(ke, "");
+        log("„Filtern“ drücken, dann den Kunden in der Liste anklicken. Kein Treffer? Kennzeichen leeren und nochmal filtern (älterer Kunde).");
       },
       weiter: () => document.querySelector('input[type=submit][name="(page.navid=eorder_choose_customertoeorder_choose_customer_refresh)"]'), weiterText: "Filtern ›" },
     { name: "Auftrag: Veröffentlichungsbereich", da: () => document.querySelector('input[name="publication.selected_category"]'),
@@ -318,7 +322,7 @@ function banzAusfuellen() {
       const dx = e.clientX - r.left, dy = e.clientY - r.top;
       kopf.setPointerCapture(e.pointerId);
       const ziehen = (ev) => {
-        box.style.inset = `${Math.max(0, Math.min(innerHeight - 30, ev.clientY - dy))}px auto auto ${Math.max(0, Math.min(innerWidth - 60, ev.clientX - dx))}px`;
+        box.style.inset = `${Math.max(0, Math.min(window.innerHeight - 30, ev.clientY - dy))}px auto auto ${Math.max(0, Math.min(window.innerWidth - 60, ev.clientX - dx))}px`;
         window.__banzPos = box.style.inset;
       };
       const los = () => { kopf.removeEventListener("pointermove", ziehen); kopf.removeEventListener("pointerup", los); };
@@ -339,6 +343,7 @@ function banzAusfuellen() {
     const blau = "display:block;width:100%;margin:2px 0 6px;font-weight:600;background:#1f5f99;color:#fff;border:0;border-radius:4px;padding:7px";
     const s = seiteErkennen();
     const seite = document.createElement("div");
+    seite.id = "banz-seite";
     seite.textContent = s ? `Erkannt: ${s.name}` : "Seite nicht erkannt";
     seite.setAttribute("style", "color:#555;margin-bottom:4px");
     const auto = knopf("Diese Seite ausfüllen", () => seiteAusfuellen(d, false), blau);
@@ -370,7 +375,7 @@ function banzAusfuellen() {
     }
     protokoll = document.createElement("div");
     protokoll.setAttribute("style", "margin-top:6px;border-top:1px solid #ccc;padding-top:6px");
-    const zu = knopf("Schließen", () => { box.remove(); delete window.__banzDaten; }, "margin-top:6px");
+    const zu = knopf(helfer ? "Beenden" : "Schließen", () => { box.remove(); delete window.__banzDaten; if (helfer) { clearInterval(wache); self.close(); } }, "margin-top:6px");
     mehr.append(sum, knopf("Automatisch (nach Beschriftungen)", () => automatisch(d), "margin:4px 0"), erkl, tabelle);
     inhalt.append(seite, auto, autoW, protokoll, mehr, zu);
     box.append(kopf, inhalt);
@@ -384,15 +389,83 @@ function banzAusfuellen() {
     if (j.marke !== MARKE) throw new Error("falsche Daten");
     return j;
   }
+  // Helferfenster: bleibt offen, solange Seiten der Plattform neu geladen werden, und füllt jede erkannte Seite einmal aus
+  function helferOeffnen(d) {
+    let w = null;
+    try { w = window.open("", "banz_helfer", "popup,width=420,height=230"); } catch { /* blockiert */ }
+    if (!w) return false;
+    try { w.__banzStopp?.(); } catch { /* */ }
+    const code = `(${banzAusfuellen.toString()})`;
+    const daten = JSON.stringify(d).replace(/</g, "\\u003c");
+    const html = `<!doctype html><meta charset="utf-8"><title>BAnz-Helfer</title>
+<body style="font:14px system-ui,sans-serif;margin:12px;color:#000">
+<div style="font-weight:600;color:#1f5f99">Bundesanzeiger-Helfer läuft</div>
+<div id="f" style="margin:4px 0"></div>
+<div style="color:#555">Dieses kleine Fenster bitte offen lassen (es darf hinter der Plattform liegen). Auf jeder Seite der Plattform erscheint das Ausfüll-Fenster von selbst.</div>
+<div id="s" style="margin-top:6px;color:#1a7f37"></div>
+<button id="x" style="margin-top:8px">Beenden</button>
+<script>
+const F = ${code.replace(/<\/script/gi, "<\\/script")};
+const D = ${daten};
+document.getElementById("f").textContent = D.firmaAnzeige || D.firma;
+let doc = null;
+const t = setInterval(() => {
+  let o = null;
+  try { o = opener; if (!o || o.closed) { document.getElementById("s").textContent = "Plattform-Fenster ist zu."; return; }
+    const dd = o.document;
+    if (!dd || !dd.body || dd.readyState === "loading" || dd === doc) return;
+    doc = dd; F(o, D); document.getElementById("s").textContent = "Aktiv auf: " + (dd.title || o.location.pathname);
+  } catch (e) { document.getElementById("s").textContent = "Wartet auf eine Seite der Plattform …"; }
+}, 600);
+window.__banzStopp = () => clearInterval(t);
+document.getElementById("x").onclick = () => { clearInterval(t); try { opener.document.getElementById("banz-ausfuellen")?.remove(); } catch (e) {} close(); };
+window.__banzLaeuft = true;
+<\/script>`;
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    if (!w.__banzLaeuft) { w.close(); return false; }   // Seite verbietet Skripte im Helferfenster
+    try { self.focus(); } catch { /* */ }
+    return true;
+  }
+
+  let wache = null;
   async function start() {
+    if (helfer) {
+      // neue Seite im Hauptfenster: Fenster zeigen und ausfüllen; Seitenwechsel ohne Neuladen ebenfalls erkennen
+      fenster(D0);
+      let zuletzt = seiteErkennen()?.name || "";
+      if (zuletzt) seiteAusfuellen(D0, false);
+      wache = setInterval(() => {
+        try {
+          if (W.closed || W.document !== document) return clearInterval(wache);
+          if (!box.isConnected) document.body.append(box);
+          const s = seiteErkennen();
+          if (s && s.name !== zuletzt) {
+            zuletzt = s.name;
+            const k = document.getElementById("banz-seite");
+            if (k) k.textContent = `Erkannt: ${s.name}`;
+            seiteAusfuellen(D0, false);
+          }
+        } catch { clearInterval(wache); }
+      }, 800);
+      return;
+    }
     if (!/(?:^|\.)(?:publikations-plattform\.de|bundesanzeiger\.de|unternehmensregister\.de)$/.test(location.hostname) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.protocol !== "file:") {
       alert("Bitte auf der Publikations-Plattform des Bundesanzeigers anklicken (Veröffentlichung erfassen).");
       return;
     }
-    if (window.__banzDaten) { fenster(window.__banzDaten); if (seiteErkennen()) seiteAusfuellen(window.__banzDaten, false); return; }
+    const los = (d) => {
+      window.__banzDaten = d;
+      if (helferOeffnen(d)) return;   // ab jetzt bedient das Helferfenster jede Seite
+      fenster(d);
+      log("Hinweis: Helferfenster ging nicht auf (Popup blockiert?) – dann auf jeder Seite das Lesezeichen neu anklicken.", false);
+      if (seiteErkennen()) seiteAusfuellen(d, false);
+    };
+    if (window.__banzDaten) return los(window.__banzDaten);
     let d = null;
     try { d = datenPruefen(await navigator.clipboard.readText()); } catch { /* keine Berechtigung oder andere Daten */ }
-    if (d) { window.__banzDaten = d; fenster(d); if (seiteErkennen()) seiteAusfuellen(d, false); return; }
+    if (d) return los(d);
     document.getElementById("banz-ausfuellen")?.remove();
     const b = document.createElement("div");
     b.id = "banz-ausfuellen";
@@ -402,7 +475,7 @@ function banzAusfuellen() {
     t.setAttribute("style", "font-weight:600;margin-bottom:6px");
     const ta = document.createElement("textarea");
     ta.setAttribute("style", "width:100%;height:60px");
-    ta.addEventListener("input", () => { try { const j = datenPruefen(ta.value); window.__banzDaten = j; fenster(j); } catch { ta.style.borderColor = "#b42318"; } });
+    ta.addEventListener("input", () => { try { const j = datenPruefen(ta.value); b.remove(); los(j); } catch { ta.style.borderColor = "#b42318"; } });
     b.append(t, ta);
     document.body.append(b);
     ta.focus();
