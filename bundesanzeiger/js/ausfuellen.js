@@ -286,6 +286,22 @@ function banzAusfuellen(W, D0) {
         radio("bill-address-panel:address-type-radio", "STREET", true);
         await warte(300);
         setz(b("street"), [d.strasse, d.hausnummer].filter(Boolean).join(" "), "Anschrift");
+        // abweichende Versandadresse: Liquidator mit Anschrift aus dem Beglaubigungsvermerk
+        const v = d.versand;
+        const r = (n) => document.querySelector(`[name$="receiver-address-panel:${n}"]`);
+        if (v && r("lastname")) {
+          if (v.anrede) wahl(r("salutation-select"), v.anrede);
+          setz(r("name"), v.vorname, "Versand an: Vorname");
+          setz(r("lastname"), v.nachname, "Versand an: Nachname");
+          if (r("country-select")) wahl(r("country-select"), "Deutschland");
+          await warte(500);
+          setz(r("city-panel:zipcode"), v.plz, "Versand an: PLZ");
+          setz(r("city-panel:city"), v.ort, "Versand an: Ort");
+          radio("receiver-address-panel:address-type-radio", "STREET", true);
+          await warte(300);
+          setz(r("street"), [v.strasse, v.hausnummer].filter(Boolean).join(" "), "Versand an: Anschrift");
+        } else if (v) log("Abweichende Versandadresse: Felder nicht gefunden – evtl. erst aufklappen, dann „Diese Seite ausfüllen“", false);
+        else log("Keine Anschrift eines Liquidators gefunden – abweichende Versandadresse bitte selbst eintragen", false);
         const mail = document.querySelector('[name$="receiver-address-panel:email"]');
         if (mail) { mail.style.background = "#fff3b0"; mail.scrollIntoView({ block: "center" }); }
         log("E-Mail für den Rechnungsversand bitte selbst eintragen und bestätigen", false);

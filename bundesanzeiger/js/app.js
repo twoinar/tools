@@ -10,7 +10,7 @@ import { lesezeichenUrl } from "./lesezeichen.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
-const VERSION = "1.4";
+const VERSION = "1.5";
 const $ = (s) => document.querySelector(s);
 const zustand = { dokumente: [], d: null };
 const DOKUMENTARTEN = { beschluss: "Beschluss", anmeldung: "Registeranmeldung", eintragung: "Registerausdruck / Eintragung", sonstiges: "sonstiges Dokument" };
@@ -208,7 +208,7 @@ function liquidatorenZeigen() {
     };
     const anrede = el("select", {}, ...["", "Herr", "Frau"].map((a) => el("option", { value: a, text: a || "–", selected: (p.anrede || "") === a })));
     anrede.onchange = () => { p.anrede = anrede.value; geaendert(); };
-    return el("div", { class: "zeile" }, anrede, feld("vorname", "Vorname"), feld("nachname", "Nachname"), feld("wohnort", "Wohnort"),
+    return el("div", { class: "zeile" }, anrede, feld("vorname", "Vorname"), feld("nachname", "Nachname"), feld("wohnort", "Wohnort"), feld("anschrift", "Anschrift (Rechnungsversand)"),
       el("button", { type: "button", class: "klein", text: "✕", title: "entfernen", onclick: () => { d.liquidatoren.splice(i, 1); liquidatorenZeigen(); geaendert(); } }));
   }));
 }
@@ -221,7 +221,7 @@ function lesezeichenDaten() {
     registergericht: d.registergericht, registerart: d.registerart, registernummer: d.registernummer,
     register: [d.registerart, d.registernummer].filter(Boolean).join(" "),
     strasse: a.strasse, hausnummer: a.hausnummer, plz: a.plz, ort: a.ort, text: d.text, unterzeichner: d.unterzeichner,
-    uvz: d.uvz, termin: datumText(d.termin),
+    uvz: d.uvz, termin: datumText(d.termin), versand: versandAn(d),
     anlassText: d.anlass === "liquidation" ? "Liquidation" : "Kapitalherabsetzung",
     kategorie: { gmbh: "6-9", ug: "6-9", ag: "6-7", eg: "6-10" }[d.form], bereich: FORMEN[d.form].rubrik,
   };
@@ -232,6 +232,18 @@ async function kopieren(text, knopf) {
     const ta = el("textarea", {}); ta.value = text; document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
   }
   if (knopf) { const alt = knopf.textContent; knopf.textContent = "Kopiert ✓"; knopf.classList.add("kopiert"); setTimeout(() => { knopf.textContent = alt; knopf.classList.remove("kopiert"); }, 1500); }
+}
+
+// Abweichende Adresse für den Rechnungsversand: Liquidator mit Anschrift (aus dem Beglaubigungsvermerk)
+function versandAn(d) {
+  if (d.anlass !== "liquidation") return null;
+  const p = (d.liquidatoren || []).find((x) => x.nachname && x.anschrift);
+  if (!p) return null;
+  return { anrede: p.anrede, vorname: p.vorname, nachname: p.nachname, ...anschriftZerlegen(p.anschrift) };
+}
+function versandText(d) {
+  const v = versandAn(d);
+  return v ? `${[v.anrede, v.vorname, v.nachname].filter(Boolean).join(" ")}, ${[v.strasse, v.hausnummer].filter(Boolean).join(" ")}, ${v.plz} ${v.ort}` : "";
 }
 
 function datenblatt() {
@@ -249,6 +261,7 @@ function datenblatt() {
     ["Straße / Hausnummer", [a.strasse, a.hausnummer].filter(Boolean).join(" ")], ["PLZ / Ort", [a.plz, a.ort].filter(Boolean).join(" ")],
     ["Beschluss vom", datumText(d.beschlussdatum)], ["Kennzeichen / Ihr Zeichen (UVZ)", d.uvz],
     ["Termin", d.termin ? `${datumText(d.termin)} (Auswahl eines Termins)` : "übliche Bearbeitungszeit"], ["Text", d.text], ["Unterzeichner", d.unterzeichner],
+    ["Rechnung versenden an (Liquidator)", versandText(d)],
   ];
   const pflicht = ["Firma", "Sitz", "Registergericht", "Register", "Kennzeichen / Ihr Zeichen (UVZ)", "Text"];
   const tabelle = el("table", {}, ...zeilen.filter(([k, v]) => v || pflicht.includes(k)).map(([k, v]) => {
@@ -304,8 +317,8 @@ const ablage = $("#ablage");
 ablage.addEventListener("dragover", (e) => { e.preventDefault(); ablage.classList.add("ueber"); });
 ablage.addEventListener("dragleave", () => ablage.classList.remove("ueber"));
 ablage.addEventListener("drop", (e) => { e.preventDefault(); ablage.classList.remove("ueber"); laden([...e.dataTransfer.files]); });
-$("#ohne").addEventListener("click", () => { zustand.d = { ...leer(), anlass: "liquidation", liquidatoren: [{ anrede: "", vorname: "", nachname: "", wohnort: "" }] }; anzeigen(); });
-$("#liq-neu").addEventListener("click", () => { zustand.d.liquidatoren.push({ anrede: "", vorname: "", nachname: "", wohnort: "" }); liquidatorenZeigen(); geaendert(); });
+$("#ohne").addEventListener("click", () => { zustand.d = { ...leer(), anlass: "liquidation", liquidatoren: [{ anrede: "", vorname: "", nachname: "", wohnort: "", anschrift: "" }] }; anzeigen(); });
+$("#liq-neu").addEventListener("click", () => { zustand.d.liquidatoren.push({ anrede: "", vorname: "", nachname: "", wohnort: "", anschrift: "" }); liquidatorenZeigen(); geaendert(); });
 $("#text-neu").addEventListener("click", () => { zustand.d.textEigen = false; zustand.d.unterzEigen = false; vorschlaege(); datenblatt(); });
 $("#text-kopieren").addEventListener("click", (e) => kopieren(zustand.d.text, e.target));
 $("#unterz-kopieren").addEventListener("click", (e) => kopieren(zustand.d.unterzeichner, e.target));
