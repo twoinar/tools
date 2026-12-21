@@ -1,6 +1,6 @@
 # XNP – Sonstige Anträge
 
-Webseite, die aus der elektronisch beglaubigten Abschrift einer Urkunde (PDF + Signaturdatei)
+Webseite, die aus der Urkunde (Originaldatei als PDF, ggf. mit Signaturdatei)
 samt Anlagen eine Importdatei (Ordner) für XNP „Sonstige Anträge“ erstellt.
 Antragsarten: Erbausschlagung, Anfechtung, Erbscheinsantrag, Europäisches Nachlasszeugnis,
 sonstige Nachlasssache, Adoption, betreuungs- und familiengerichtliche Genehmigung, Sonstiges.
@@ -10,14 +10,17 @@ sonstige Nachlasssache, Adoption, betreuungs- und familiengerichtliche Genehmigu
 
 ## Ablage
 ```
-Y:\XNP Sonstige Anträge\Eingang\<UVZ-Nr>-<Jahr>\   Urkunde + Anlagen, je mit .pkcs7
-Y:\XNP Sonstige Anträge\XNP-Export\                 hier entstehen die Importordner
+Eingangsordner   in der Regel „Signierte Dokumente“: die Urkunde als einzelne PDF
+                 (optional Unterordner „<UVZ-Nr>-<Jahr>“ mit Urkunde + Anlagen)
+Zielordner       z. B. Y:\Erbausschlagungen: hier entstehen die Importordner
 ```
 
 ## Ablauf
 1. Antragsart wählen. Einmalig Eingangsordner, Zielordner und Notardaten einstellen.
-2. Vorgang (Unterordner) wählen. Das Tool erkennt die Urkunde an der UVZ-Nr., alle übrigen PDFs sind Anlagen.
-3. Gelb markierte Felder prüfen, Gericht wählen.
+2. Urkunde aus der Liste des Eingangsordners wählen (neueste zuerst). Bei einem Vorgangsordner erkennt
+   das Tool die Urkunde an der UVZ-Nr., alle übrigen PDFs sind Anlagen.
+3. Gelb markierte Felder prüfen, Gericht wählen (alle Amtsgerichte in Deutschland, Suchfeld).
+   Verschickt wird die Originaldatei, kein Beglaubigungsvermerk.
 4. „XNP-Importdatei erstellen“. In XNP: Sonstige Anträge → Importieren → Ordner wählen → Empfänger von Hand auswählen.
 
 ## Technik
