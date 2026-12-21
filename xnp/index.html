@@ -33,20 +33,17 @@
   </details>
 
   <section>
-    <h2>1. Antragsart und Vorgang</h2>
+    <h2>1. Antragsart und Urkunde</h2>
     <div class="zeile">
       <label class="breit">Antragsart <select id="art"></select></label>
     </div>
     <div class="zeile nur-ordner">
       <span>Eingangsordner (in der Regel „Signierte Dokumente“): <strong id="eingang-name"></strong></span>
       <button type="button" id="eingang-waehlen">Ordner …</button>
-    </div>
-    <div class="zeile nur-ordner">
-      <label class="breit">Urkunde aus dem Eingangsordner (neueste zuerst) <select id="vorgang"></select></label>
-      <button type="button" id="vorgang-laden">Liste neu einlesen</button>
+      <button type="button" id="neueste">Neueste PDF im Eingangsordner laden</button>
     </div>
     <div class="zeile">
-      <label class="datei">Oder Dateien von Hand wählen (Urkunde, ggf. Anlagen und Signaturdateien):
+      <label class="datei">Oder Urkunde von Hand wählen (ggf. mit Anlagen und Signaturdateien):
         <input type="file" id="datei" accept=".pdf,.pkcs7,.p7s" multiple></label>
     </div>
     <table id="dokumente" class="dokumente" hidden>
