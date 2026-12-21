@@ -116,19 +116,19 @@ export function auslesen(roh) {
   m = t.match(new RegExp(`zuletzt (?:wohnhaft )?in ${ORT}(?: wohnhaft| gewohnt| gemeldet|,| und|\\.)`))
     || t.match(new RegExp(`(?:mit |seinem |ihrem )?letzte[mnr]? (?:gewöhnliche[mnr]? )?(?:Aufenthalt|Wohnsitz|Wohnort) in ${ORT}(?= verstorben|,|\\.| und|$)`))
     || t.match(new RegExp(`letzte[rn]? (?:gewöhnliche[rn]? )?(?:Wohnsitz|Wohnort|Aufenthalt)(?:es|s)?:? (?:war )?(?:in )?${ORT}(?=[,.;]| und|$)`));
-  // Steht nach dem Hinweis auf den Wohnort eine Anschrift mit Postleitzahl („zuletzt wohnhaft in
+  // Steht nach einem Hinweis auf den Wohnort eine Anschrift mit Postleitzahl („zuletzt wohnhaft in
   // 10115 Berlin, Musterstraße 1“ oder „… Musterstraße 1, 10115 Berlin“), gilt der Ort hinter der PLZ.
-  const hinweis = t.search(/zuletzt (?:wohnhaft|gemeldet|gewohnt)|letzte[mnr]? (?:gewöhnliche[mnr]? )?(?:Aufenthalt|Wohnsitz|Wohnort|Anschrift)/);
-  const plzOrt = hinweis >= 0
-    ? t.slice(hinweis, hinweis + 160).replace(/\s+/g, " ")
-      .match(/\b\d{5} ([A-ZÄÖÜ][\p{L}\-]*(?: (?:\([^)]*\)|[a-zäöü]{1,3}\.?|[A-ZÄÖÜ][\p{L}\-.]*))*?)(?= ?[,;\n)]| wohnhaft| verstorben| gewohnt| gemeldet| und|\.(?: |$)|$)/u)
-    : null;
+  const plzOrt = plzOrtNachHinweis(t);
   if (plzOrt) {
-    // Bei Berlin bleibt die PLZ stehen: Sie bestimmt das zuständige Amtsgericht.
-    d.letzter_wohnort = /^Berlin\b/.test(plzOrt[1]) ? plzOrt[0].trim() : plzOrt[1].trim();
+    d.letzter_wohnort = plzOrt;
   } else if (m) {
     d.letzter_wohnort = m[1].trim().replace(/^\d{5}\s+/, "");
   } else {
+    // Notlösung: erste Anschrift mit PLZ in der Nähe des Erblassers (vor dem Beglaubigungsvermerk)
+    const e = t.search(/Erblasser|verstorbene[nr]?\b|Verstorbene[nr]?\b|Nachlass(?:sache)? nach|verstarb|verstorben|gestorben/);
+    const ende = t.search(/Hiermit schlage|schlage(?:n)? (?:ich|wir)|Unterschrift(?:en)? von|beglaubige/);
+    const nah = e >= 0 ? plzOrtIn(t.slice(e, ende > e ? Math.min(ende, e + 600) : e + 600)) : "";
+    if (nah) d.letzter_wohnort = nah;
     d.unsicher.push("letzter Wohnort");
   }
 
@@ -203,6 +203,35 @@ export function auslesen(roh) {
 //   Nachlassgericht: Amtsgericht Ort, Az. 61 VI 123/26
 const KOPF_ENDE = String.raw`(?=\s(?:Erblasser(?:in)?|Ausschlagende(?: Personen)?|Nachlassgericht|Az\.? des|UVZ\.?-?\s*Nr|Ausschlagung einer)\b|$)`;
 
+// Ort hinter einer Postleitzahl („10365 Berlin“); bei Berlin bleibt die PLZ stehen,
+// weil sie das zuständige Amtsgericht bestimmt.
+const PLZ_ORT = /\b(\d{5}) ([A-ZÄÖÜ][\p{L}\-]*(?: (?:\([^)]*\)|[a-zäöü]{1,3}\.?|[A-ZÄÖÜ][\p{L}\-.]*))*?)(?= ?[,;\n)]| wohnhaft| verstorben| gewohnt| gemeldet| und|\.(?: |$)|$)/u;
+const PLZ_ORT_KURZ = /\b(\d{5}) ([A-ZÄÖÜ][\p{L}\-]*(?: \([^)]*\))?)/u;
+function plzOrtIn(text) {
+  const x = text.replace(/\s+/g, " ");
+  let m = x.match(PLZ_ORT);
+  const k = x.match(PLZ_ORT_KURZ);
+  // Folgt auf den Ort ohne Satzzeichen der nächste Satz, greift die kurze Form (nur ein Wort).
+  if (k && (!m || k.index < m.index)) m = k;
+  if (!m) return "";
+  return /^Berlin\b/.test(m[2]) ? `${m[1]} ${m[2].trim()}` : m[2].trim();
+}
+const WOHNORT_HINWEIS = new RegExp([
+  "zuletzt (?:wohnhaft|gemeldet|gewohnt|wohnend|ansässig)", "wohnte zuletzt", "wohnhaft gewesen",
+  "[Ll]etzte[mnr]? (?:gewöhnliche[mnr]? )?(?:Aufenthalt|Wohnsitz|Wohnort|Anschrift|Wohnanschrift|Wohnung|Adresse)",
+  "Wohnanschrift",
+].join("|"), "g");
+function plzOrtNachHinweis(t) {
+  for (const h of t.matchAll(WOHNORT_HINWEIS)) {
+    const fenster = t.slice(h.index, h.index + 160);
+    // Nicht in den nächsten Satz oder zu den Ausschlagenden hinüberlesen
+    const schluss = fenster.search(/Hiermit|schlage|Unterschrift|\.\s+[A-ZÄÖÜ][a-zäöü]+ (?:habe|hat|bin|ist|sind)\b/);
+    const ort = plzOrtIn(schluss > 0 ? fenster.slice(0, schluss) : fenster);
+    if (ort) return ort;
+  }
+  return "";
+}
+
 function kopf(t, wort) {
   const m = t.match(new RegExp(`(?:^|\\s)${wort}\\s*:\\s*(.+?)${KOPF_ENDE}`));
   return m ? m[1].trim().replace(/[,;]$/, "") : "";
@@ -224,9 +253,9 @@ function kopfangaben(t, d, vermerk) {
     });
     ohne(d, "Erblasser");
     if (!d.erblasser.geburtsdatum) d.unsicher.push("Geburtsdatum Erblasser");
-    const ans = e.match(/Anschrift:?\s*\d{5}\s+([^,]+)/);
-    if (ans && !d.letzter_wohnort) {
-      d.letzter_wohnort = ans[1].trim();
+    const ans = plzOrtIn(e.split(/Hiermit|schlage|Unterschrift/)[0]);
+    if (ans && (!d.letzter_wohnort || d.unsicher.includes("letzter Wohnort"))) {
+      d.letzter_wohnort = ans;
       ohne(d, "letzter Wohnort");
     }
   }
