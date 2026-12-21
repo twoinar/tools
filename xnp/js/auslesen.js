@@ -124,7 +124,8 @@ export function auslesen(roh) {
       .match(/\b\d{5} ([A-ZÄÖÜ][\p{L}\-]*(?: (?:\([^)]*\)|[a-zäöü]{1,3}\.?|[A-ZÄÖÜ][\p{L}\-.]*))*?)(?= ?[,;\n)]| wohnhaft| verstorben| gewohnt| gemeldet| und|\.(?: |$)|$)/u)
     : null;
   if (plzOrt) {
-    d.letzter_wohnort = plzOrt[1].trim();
+    // Bei Berlin bleibt die PLZ stehen: Sie bestimmt das zuständige Amtsgericht.
+    d.letzter_wohnort = /^Berlin\b/.test(plzOrt[1]) ? plzOrt[0].trim() : plzOrt[1].trim();
   } else if (m) {
     d.letzter_wohnort = m[1].trim().replace(/^\d{5}\s+/, "");
   } else {

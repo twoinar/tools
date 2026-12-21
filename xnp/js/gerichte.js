@@ -59,7 +59,7 @@ export const GERICHTE = {
   "AG Viechtach": "D2205", "AG Weiden i. d. OPf": "D3508", "AG Weilheim": "D2713", "AG Weißenburg i. Bay.": "D3208",
   "AG Wolfratshausen": "D2714", "AG Wunsiedel": "D4505", "AG Würzburg": "D4708",
   // Berlin
-  "AG Berlin Mitte": "F1112", "AG Charlottenburg": "F1103", "AG Hohenschönhausen": "F1114", "AG Kreuzberg": "F1108",
+  "AG Berlin Mitte": "F1112", "AG Charlottenburg": "F1103", "AG Tempelhof-Kreuzberg": "F1108",
   "AG Köpenick": "F1113", "AG Lichtenberg": "F1111", "AG Neukölln": "F1109", "AG Pankow": "F1110",
   "AG Schöneberg": "F1106", "AG Spandau": "F1104", "AG Tiergarten": "F1101", "AG Wedding": "F1102",
   // Bremen
@@ -189,21 +189,21 @@ export const LAENDER = {"B": "Baden-Württemberg", "D": "Bayern", "F": "Berlin",
 
 export const land = (name) => LAENDER[(GERICHTE[name] || "")[0]] || "";
 
+import { berlinerGericht } from "./berlin.js";
+export { berlinerGericht };
+
 const schluessel = (ort) => ort.toLowerCase().replace(/\bot\b/g, " ").replace(/\s+/g, " ").trim();
 const sitz = (name) => schluessel(name.replace(/^AG /, "")).split(" (")[0];
 
 // Vorschlag: 1. früher für diesen Ort gewählt (im Browser gemerkt), 2. Ort ist selbst Gerichtssitz.
 // Bei gleichnamigen Sitzen entscheidet der Zusatz in Klammern („Frankfurt (Oder)“, „Halle (Saale)“);
 // ohne passenden Zusatz hat das Gericht ohne Klammer bzw. Brandenburg Vorrang.
-// Zentrale Nachlassgerichte für Orte ohne gleichnamiges Amtsgericht (nur bei Nachlasssachen)
-const NACHLASSGERICHT = { berlin: "AG Schöneberg" };
-
-export function vorschlagen(wohnort, gemerkt, nachlass = false) {
+export function vorschlagen(wohnort, gemerkt) {
   if (!wohnort) return "";
-  const w = schluessel(wohnort);
-  if (gemerkt[w] && GERICHTE[gemerkt[w]]) return gemerkt[w];
-  const stadt = w.split(/[\s,(/-]/)[0];
-  if (nachlass && NACHLASSGERICHT[stadt]) return NACHLASSGERICHT[stadt];
+  const w = schluessel(wohnort).replace(/^\d{5}\s+/, "");
+  if (gemerkt[schluessel(wohnort)] && GERICHTE[gemerkt[schluessel(wohnort)]]) return gemerkt[schluessel(wohnort)];
+  const b = berlinerGericht(wohnort);
+  if (b) return b.gericht;
   let best = "", wert = 0;
   for (const name of Object.keys(GERICHTE)) {
     const s = sitz(name);

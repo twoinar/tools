@@ -2,11 +2,11 @@
 import * as pdfjs from "../vendor/pdf.min.mjs";
 import { auslesen } from "./auslesen.js";
 import { nachricht, CODES } from "./xjustiz.js";
-import { GERICHTE, LAENDER, land, vorschlagen, merken } from "./gerichte.js";
+import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht } from "./gerichte.js";
 import { erstellen as anschreibenErstellen } from "./anschreiben.js";
 import { ARTEN, SACHGEBIETE, anlagentyp, bezeichnung } from "./arten.js";
 
-export const VERSION = "2.1 (21.12.2026)";
+export const VERSION = "2.2 (21.12.2026)";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
@@ -284,8 +284,11 @@ function zustaendigkeitsort() { return (art().nachlass ? $("#letzter_wohnort") :
 function gerichtVorschlagen(neu = false) {
   const sel = $("#gericht");
   if (sel.value && !neu) return;
-  sel.value = vorschlagen(zustaendigkeitsort(), lokal.lesen("orte", {}), !!art().nachlass) || "";
+  sel.value = vorschlagen(zustaendigkeitsort(), lokal.lesen("orte", {})) || "";
   sel.classList.toggle("leer", !sel.value);
+  const b = berlinerGericht(zustaendigkeitsort());
+  $("#gericht-hinweis").textContent = b && b.hinweis ? b.hinweis : "";
+  if (b && b.hinweis) sel.classList.add("leer");
 }
 
 function daten() {
@@ -458,8 +461,8 @@ async function start() {
     zustand.anschreibenDatei = ev.target.files[0] || null;
     $("#anschreiben-name").textContent = zustand.anschreibenDatei ? zustand.anschreibenDatei.name : "";
   };
-  $("#letzter_wohnort").onchange = () => gerichtVorschlagen();
-  $("#ort").onchange = () => gerichtVorschlagen();
+  $("#letzter_wohnort").onchange = () => gerichtVorschlagen(true);
+  $("#ort").onchange = () => gerichtVorschlagen(true);
   $("#person-neu").onclick = () => personZeile();
   $("#erstellen").onclick = () => erstellen().catch((f) => meldung(`Fehler: ${f.message}`, "fehler"));
 
