@@ -13,54 +13,54 @@ export const ARTEN = {
   erbausschlagung: {
     name: "Erbausschlagung", sachgebiet: "025", gegenstand: "Erbausschlagung", abteilung: "Nachlassgericht",
     nachlass: true, unterzeichner: true, betreff: "Nachlasssache",
-    text: `ich übersende beiliegende Erbausschlagungserklärung in elektronisch beglaubigter Form ${BOTE}`,
+    text: `ich übersende beiliegende Erbausschlagungserklärung ${BOTE}`,
   },
   anfechtung: {
     name: "Anfechtung der Erbausschlagung / Annahme", sachgebiet: "025", gegenstand: "Anfechtung", abteilung: "Nachlassgericht",
     nachlass: true, unterzeichner: true, betreff: "Nachlasssache",
-    text: `ich übersende beiliegende Anfechtungserklärung in elektronisch beglaubigter Form ${BOTE}`,
+    text: `ich übersende beiliegende Anfechtungserklärung ${BOTE}`,
   },
   erbschein: {
     name: "Erbscheinsantrag", sachgebiet: "025", gegenstand: "Erbscheinsantrag", abteilung: "Nachlassgericht",
     nachlass: true, betreff: "Nachlasssache",
-    text: "ich übersende den beiliegenden Erbscheinsantrag nebst Anlagen in elektronisch beglaubigter Form " +
+    text: "ich übersende den beiliegenden Erbscheinsantrag nebst Anlagen " +
       "mit der Bitte um Erteilung des beantragten Erbscheins.",
   },
   enz: {
     name: "Europäisches Nachlasszeugnis", sachgebiet: "025", gegenstand: "Antrag auf Europäisches Nachlasszeugnis",
     abteilung: "Nachlassgericht", nachlass: true, betreff: "Nachlasssache",
     text: "ich übersende den beiliegenden Antrag auf Erteilung eines Europäischen Nachlasszeugnisses nebst Anlagen " +
-      "in elektronisch beglaubigter Form mit der Bitte um Erteilung.",
+      "mit der Bitte um Erteilung.",
   },
   nachlass: {
     name: "Sonstige Nachlasssache", sachgebiet: "025", gegenstand: "", abteilung: "Nachlassgericht",
     nachlass: true, betreff: "Nachlasssache",
-    text: "ich übersende beiliegende Urkunde nebst Anlagen in elektronisch beglaubigter Form zur weiteren Veranlassung.",
+    text: "ich übersende beiliegende Urkunde nebst Anlagen zur weiteren Veranlassung.",
   },
   adoption: {
     name: "Adoption (Annahme als Kind)", sachgebiet: "001", gegenstand: "Annahme als Kind", abteilung: "Familiengericht",
     betreff: "Adoptionssache", parteien: "Annehmende(r) und Kind, z. B. „Muster, Max / Muster, Mia“", ort: "Wohnort der/des Annehmenden",
-    text: "ich übersende den beiliegenden Antrag auf Annahme als Kind nebst Anlagen in elektronisch beglaubigter Form " +
+    text: "ich übersende den beiliegenden Antrag auf Annahme als Kind nebst Anlagen " +
       "mit der Bitte um weitere Veranlassung.",
   },
   betreuung: {
     name: "Betreuungsgerichtliche Genehmigung", sachgebiet: "004", gegenstand: "Antrag auf betreuungsgerichtliche Genehmigung",
     abteilung: "Betreuungsgericht", betreff: "Betreuungssache", parteien: "Betroffene(r), z. B. „Muster, Max“",
     ort: "gewöhnlicher Aufenthalt der/des Betroffenen",
-    text: "ich übersende beiliegende Urkunde nebst Anlagen in elektronisch beglaubigter Form mit der Bitte um Erteilung " +
+    text: "ich übersende beiliegende Urkunde nebst Anlagen mit der Bitte um Erteilung " +
       "der betreuungsgerichtlichen Genehmigung und Übersendung des Beschlusses an mich.",
   },
   familie: {
     name: "Familiengerichtliche Genehmigung", sachgebiet: "010", gegenstand: "Antrag auf familiengerichtliche Genehmigung",
     abteilung: "Familiengericht", betreff: "Familiensache", parteien: "Kind, z. B. „Muster, Mia“",
     ort: "gewöhnlicher Aufenthalt des Kindes",
-    text: "ich übersende beiliegende Urkunde nebst Anlagen in elektronisch beglaubigter Form mit der Bitte um Erteilung " +
+    text: "ich übersende beiliegende Urkunde nebst Anlagen mit der Bitte um Erteilung " +
       "der familiengerichtlichen Genehmigung und Übersendung des Beschlusses an mich.",
   },
   sonstiges: {
     name: "Sonstiger Antrag", sachgebiet: "034", gegenstand: "", abteilung: "", betreff: "In Sachen",
     parteien: "Beteiligte, z. B. „Muster, Max“", ort: "Ort für die Zuständigkeit",
-    text: "ich übersende beiliegende Urkunde nebst Anlagen in elektronisch beglaubigter Form zur weiteren Veranlassung.",
+    text: "ich übersende beiliegende Urkunde nebst Anlagen zur weiteren Veranlassung.",
   },
 };
 

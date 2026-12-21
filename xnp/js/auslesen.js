@@ -116,7 +116,16 @@ export function auslesen(roh) {
   m = t.match(new RegExp(`zuletzt (?:wohnhaft )?in ${ORT}(?: wohnhaft| gewohnt| gemeldet|,| und|\\.)`))
     || t.match(new RegExp(`(?:mit |seinem |ihrem )?letzte[mnr]? (?:gewöhnliche[mnr]? )?(?:Aufenthalt|Wohnsitz|Wohnort) in ${ORT}(?= verstorben|,|\\.| und|$)`))
     || t.match(new RegExp(`letzte[rn]? (?:gewöhnliche[rn]? )?(?:Wohnsitz|Wohnort|Aufenthalt)(?:es|s)?:? (?:war )?(?:in )?${ORT}(?=[,.;]| und|$)`));
-  if (m) {
+  // Steht nach dem Hinweis auf den Wohnort eine Anschrift mit Postleitzahl („zuletzt wohnhaft in
+  // 10115 Berlin, Musterstraße 1“ oder „… Musterstraße 1, 10115 Berlin“), gilt der Ort hinter der PLZ.
+  const hinweis = t.search(/zuletzt (?:wohnhaft|gemeldet|gewohnt)|letzte[mnr]? (?:gewöhnliche[mnr]? )?(?:Aufenthalt|Wohnsitz|Wohnort|Anschrift)/);
+  const plzOrt = hinweis >= 0
+    ? t.slice(hinweis, hinweis + 160).replace(/\s+/g, " ")
+      .match(/\b\d{5} ([A-ZÄÖÜ][\p{L}\-]*(?: (?:\([^)]*\)|[a-zäöü]{1,3}\.?|[A-ZÄÖÜ][\p{L}\-.]*))*?)(?= ?[,;\n)]| wohnhaft| verstorben| gewohnt| gemeldet| und|\.(?: |$)|$)/u)
+    : null;
+  if (plzOrt) {
+    d.letzter_wohnort = plzOrt[1].trim();
+  } else if (m) {
     d.letzter_wohnort = m[1].trim().replace(/^\d{5}\s+/, "");
   } else {
     d.unsicher.push("letzter Wohnort");

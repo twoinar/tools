@@ -38,16 +38,15 @@
       <label class="breit">Antragsart <select id="art"></select></label>
     </div>
     <div class="zeile nur-ordner">
-      <span>Eingangsordner: <strong id="eingang-name"></strong></span>
+      <span>Eingangsordner (in der Regel „Signierte Dokumente“): <strong id="eingang-name"></strong></span>
       <button type="button" id="eingang-waehlen">Ordner …</button>
     </div>
     <div class="zeile nur-ordner">
-      <label>Vorgang (Unterordner) <select id="vorgang"></select></label>
-      <button type="button" id="vorgang-laden">Laden</button>
-      <button type="button" id="neueste">Neueste PDF im Eingangsordner</button>
+      <label class="breit">Urkunde aus dem Eingangsordner (neueste zuerst) <select id="vorgang"></select></label>
+      <button type="button" id="vorgang-laden">Liste neu einlesen</button>
     </div>
     <div class="zeile">
-      <label class="datei">Oder Dateien wählen (Urkunde, Anlagen, Signaturdateien):
+      <label class="datei">Oder Dateien von Hand wählen (Urkunde, ggf. Anlagen und Signaturdateien):
         <input type="file" id="datei" accept=".pdf,.pkcs7,.p7s" multiple></label>
     </div>
     <table id="dokumente" class="dokumente" hidden>
@@ -69,7 +68,8 @@
         <label class="breit">Gegenstand <input id="gegenstand"></label>
         <label class="breit nicht-nachlass">Parteien <input id="parteien"></label>
         <label class="breit nicht-nachlass"><span id="ort-label">Ort für die Zuständigkeit</span> <input id="ort"></label>
-        <label class="breit">Gericht <select id="gericht"></select></label>
+        <label class="breit">Gericht (alle Amtsgerichte in Deutschland) <select id="gericht"></select></label>
+        <label>Gericht suchen <input id="gericht-suche" placeholder="z. B. Leipzig"></label>
         <label>Az. des Gerichts (falls bekannt) <input id="gericht_aktenzeichen"></label>
       </div>
     </fieldset>
@@ -86,7 +86,7 @@
       </div>
     </fieldset>
     <fieldset class="nur-unterzeichner">
-      <legend>Unterzeichner laut Beglaubigungsvermerk (für sich und/oder als Eltern)</legend>
+      <legend>Ausschlagende / Unterzeichner (für sich und/oder als Eltern)</legend>
       <div id="personen"></div>
       <button type="button" id="person-neu" class="klein">+ Person</button>
     </fieldset>
