@@ -6,7 +6,7 @@ import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht } from ".
 import { erstellen as anschreibenErstellen } from "./anschreiben.js";
 import { ARTEN, SACHGEBIETE, anlagentyp, bezeichnung } from "./arten.js";
 
-export const VERSION = "2.5 (22.12.2026)";
+export const VERSION = "2.6 (22.12.2026)";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
