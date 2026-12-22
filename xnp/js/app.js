@@ -6,7 +6,7 @@ import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht } from ".
 import { erstellen as anschreibenErstellen } from "./anschreiben.js";
 import { ARTEN, SACHGEBIETE, anlagentyp, bezeichnung } from "./arten.js";
 
-export const VERSION = "2.3 (21.12.2026)";
+export const VERSION = "2.4 (21.12.2026)";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
@@ -145,71 +145,24 @@ function urkundeAuslesen() {
 
 // ---------- Eingangsordner ----------
 // Im Eingangsordner (z. B. „Signierte Dokumente“) liegen die Urkunden als einzelne PDF-Dateien.
-// Die Liste zeigt die neuesten PDFs; Unterordner werden nur angeboten, wenn sie wie ein Vorgang
-// heißen („<UVZ-Nr>-<Jahr>“, dann werden alle Dateien darin samt Anlagen geladen).
-const istVorgangsordner = (name) => /^\d+\s*[-_/ ]\s*\d{4}\b/.test(name);
-const uvzSchluessel = (name) => {
-  const m = name.match(/^(\d+)\D+(\d{4})/);
-  return m ? Number(m[2]) * 100000 + Number(m[1]) : -1;
-};
-const MAX_LISTE = 150;
-const zeitText = (ms) => new Date(ms).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
-async function vorgaengeAuflisten() {
-  const sel = $("#vorgang");
-  sel.innerHTML = "";
-  sel.append(new Option("– Urkunde wählen –", ""));
-  if (!zustand.eingang || (await zustand.eingang.queryPermission({ mode: "read" })) !== "granted") return;
-  const pdfs = [], ordner = [];
-  for await (const e of zustand.eingang.values()) {
-    if (e.kind === "file" && /\.pdf$/i.test(e.name)) pdfs.push(e);
-    else if (e.kind === "directory" && istVorgangsordner(e.name)) ordner.push(e.name);
-  }
-  const dateien = [];
-  for (let i = 0; i < pdfs.length; i += 50) {
-    dateien.push(...await Promise.all(pdfs.slice(i, i + 50).map((h) => h.getFile().catch(() => null))));
-  }
-  const liste = dateien.filter(Boolean).sort((a, b) => b.lastModified - a.lastModified).slice(0, MAX_LISTE);
-  for (const f of liste) sel.append(new Option(`${f.name}  (${zeitText(f.lastModified)})`, `f:${f.name}`));
-  if (ordner.length) {
-    const gruppe = document.createElement("optgroup");
-    gruppe.label = "Vorgangsordner (mit Anlagen)";
-    ordner.sort((a, b) => uvzSchluessel(b) - uvzSchluessel(a) || a.localeCompare(b, "de"));
-    for (const n of ordner) gruppe.append(new Option(n, `d:${n}`));
-    sel.append(gruppe);
-  }
-  if (!liste.length && !ordner.length) sel.options[0].text = "– keine PDF im Eingangsordner –";
-}
-
-async function dateienAus(ordner) {
-  const dateien = [];
-  for await (const e of ordner.values()) if (e.kind === "file") dateien.push(await e.getFile());
-  return dateien;
-}
-
-// Eine PDF aus dem Eingangsordner samt passender Signaturdatei (falls vorhanden)
-async function pdfMitSignatur(ordner, name) {
-  const dateien = [await (await ordner.getFileHandle(name)).getFile()];
-  const stamm = name.replace(/\.pdf$/i, "");
-  for (const n of [`${name}.pkcs7`, `${name}.p7s`, `${stamm}.pkcs7`, `${stamm}.p7s`]) {
-    try { dateien.push(await (await ordner.getFileHandle(n)).getFile()); break; } catch { /* keine */ }
-  }
-  return dateien;
-}
-
-async function vorgangLaden() {
-  const wert = $("#vorgang").value;
+// Geladen wird die neueste PDF samt passender Signaturdatei; Unterordner werden nicht beachtet.
+async function neuestePdfAusOrdner() {
   if (!zustand.eingang) return meldung("Bitte zuerst den Eingangsordner wählen.", "warnung");
   if (!(await erlaubt(zustand.eingang, "read"))) return;
-  if (!wert) return meldung("Bitte die Urkunde aus der Liste wählen.", "warnung");
-  const name = wert.slice(2);
-  if (wert.startsWith("d:")) {
-    zustand.vorgangName = name;
-    await dateienUebernehmen(await dateienAus(await zustand.eingang.getDirectoryHandle(name)));
-  } else {
-    zustand.vorgangName = "";
-    await dateienUebernehmen(await pdfMitSignatur(zustand.eingang, name));
+  let neueste = null;
+  for await (const e of zustand.eingang.values()) {
+    if (e.kind !== "file" || !/\.pdf$/i.test(e.name)) continue;
+    const f = await e.getFile().catch(() => null);
+    if (f && (!neueste || f.lastModified > neueste.lastModified)) neueste = f;
   }
+  if (!neueste) return meldung("Keine PDF-Datei im Eingangsordner gefunden.", "warnung");
+  const dateien = [neueste];
+  const stamm = neueste.name.replace(/\.pdf$/i, "");
+  for (const n of [`${neueste.name}.pkcs7`, `${neueste.name}.p7s`, `${stamm}.pkcs7`, `${stamm}.p7s`]) {
+    try { dateien.push(await (await zustand.eingang.getFileHandle(n)).getFile()); break; } catch { /* keine */ }
+  }
+  zustand.vorgangName = "";
+  await dateienUebernehmen(dateien);
 }
 
 // ---------- Antragsart ----------
@@ -325,7 +278,7 @@ async function erstellen() {
   const n = notar();
   const a = art();
   const urk = zustand.dokumente[zustand.urkunde];
-  if (!urk) return meldung("Bitte zuerst den Vorgang bzw. die Urkunde (PDF) laden.", "warnung");
+  if (!urk) return meldung("Bitte zuerst die Urkunde (PDF) laden.", "warnung");
   if (!n.nachname || !n.ort) { $("#einstellungen").open = true; return meldung("Bitte unter „Notardaten“ Ihre Angaben eintragen.", "warnung"); }
   if (!d.uvz_nr || !d.uvz_jahr) return meldung("Bitte UVZ-Nr. und Jahr eintragen.", "warnung");
   if (!d.gericht_code) return meldung("Bitte das Gericht auswählen.", "warnung");
@@ -398,7 +351,6 @@ async function ordnerWaehlen(k) {
     zustand[k] = h;
     await ordnerSpeichern(k, h);
     ordnerAnzeigen();
-    if (k === "eingang") await vorgaengeAuflisten();
   } catch { /* abgebrochen */ }
 }
 
@@ -469,16 +421,14 @@ async function start() {
   if (kannOrdner) {
     $("#eingang-waehlen").onclick = () => ordnerWaehlen("eingang");
     $("#ziel-waehlen").onclick = () => ordnerWaehlen("ziel");
-    $("#vorgang").onchange = () => vorgangLaden();
-    $("#vorgang-laden").onclick = async () => { if (zustand.eingang && await erlaubt(zustand.eingang, "read")) await vorgaengeAuflisten(); };
+    $("#neueste").onclick = () => neuestePdfAusOrdner().catch((f) => meldung(`Fehler: ${f.message}`, "fehler"));
     zustand.eingang = await ordnerLaden("eingang");
     zustand.ziel = await ordnerLaden("ziel");
-    await vorgaengeAuflisten();
   } else {
     document.querySelectorAll(".nur-ordner").forEach((el) => { el.hidden = true; });
   }
   ordnerAnzeigen();
-  meldung(zustand.eingang ? "Antragsart wählen, dann die Urkunde aus der Liste wählen." : "Wählen Sie den Eingangsordner oder die Dateien (Urkunde, Anlagen, Signaturdateien).");
+  meldung(zustand.eingang ? "Antragsart wählen, dann „Neueste PDF im Eingangsordner laden“ oder die Urkunde von Hand wählen." : "Wählen Sie den Eingangsordner oder die Dateien (Urkunde, Anlagen, Signaturdateien).");
 }
 
 start();

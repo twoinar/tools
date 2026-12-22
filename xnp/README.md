@@ -11,13 +11,13 @@ sonstige Nachlasssache, Adoption, betreuungs- und familiengerichtliche Genehmigu
 ## Ablage
 ```
 Eingangsordner   in der Regel „Signierte Dokumente“: die Urkunde als einzelne PDF
-                 (optional Unterordner „<UVZ-Nr>-<Jahr>“ mit Urkunde + Anlagen)
+                 (Unterordner werden nicht beachtet)
 Zielordner       z. B. Y:\Erbausschlagungen: hier entstehen die Importordner
 ```
 
 ## Ablauf
 1. Antragsart wählen. Einmalig Eingangsordner, Zielordner und Notardaten einstellen.
-2. Urkunde aus der Liste des Eingangsordners wählen (neueste zuerst). Bei einem Vorgangsordner erkennt
+2. „Neueste PDF im Eingangsordner laden“ oder die Urkunde von Hand wählen. Bei mehreren Dateien erkennt
    das Tool die Urkunde an der UVZ-Nr., alle übrigen PDFs sind Anlagen.
 3. Gelb markierte Felder prüfen, Gericht wählen (alle Amtsgerichte in Deutschland, Suchfeld).
    Verschickt wird die Originaldatei, kein Beglaubigungsvermerk.
