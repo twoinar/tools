@@ -1,11 +1,13 @@
 // Alle Amtsgerichte in Deutschland mit XJustiz-Code (Codeliste GDS.Gerichte 3.7, ohne aufgelöste Gerichte,
 // ohne Zweigstellen, Grundbuchämter, Mahn-, Register- und Vollstreckungsgerichte).
+// Brandenburg nach ZwStV (Stand 2022): Eisenhüttenstadt ist seit 1.1.2023 Zweigstelle des AG Frankfurt (Oder),
+// Guben Zweigstelle des AG Cottbus – beide hier nicht als eigene Gerichte geführt.
 // Der erste Buchstabe des Codes steht für das Bundesland.
 export const GERICHTE = {
   // Brandenburg
   "AG Bad Freienwalde": "G1202", "AG Bad Liebenwerda": "G1101", "AG Bernau": "G1204",
   "AG Brandenburg an der Havel": "G1302", "AG Cottbus": "G1103", "AG Eberswalde": "G1205",
-  "AG Eisenhüttenstadt": "G1206", "AG Frankfurt (Oder)": "G1207", "AG Fürstenwalde": "G1208", "AG Guben": "G1107",
+  "AG Frankfurt (Oder)": "G1207", "AG Fürstenwalde": "G1208",
   "AG Königs Wusterhausen": "G1305", "AG Luckenwalde": "G1307", "AG Lübben": "G1110", "AG Nauen": "G1308",
   "AG Neuruppin": "G1309", "AG Oranienburg": "G1310", "AG Perleberg": "G1311", "AG Potsdam": "G1312",
   "AG Prenzlau": "G1209", "AG Rathenow": "G1315", "AG Schwedt": "G1210", "AG Senftenberg": "G1111",
@@ -198,12 +200,16 @@ const sitz = (name) => schluessel(name.replace(/^AG /, "")).split(" (")[0];
 // Vorschlag: 1. früher für diesen Ort gewählt (im Browser gemerkt), 2. Ort ist selbst Gerichtssitz.
 // Bei gleichnamigen Sitzen entscheidet der Zusatz in Klammern („Frankfurt (Oder)“, „Halle (Saale)“);
 // ohne passenden Zusatz hat das Gericht ohne Klammer bzw. Brandenburg Vorrang.
+// Orte mit früherem Amtsgericht, das heute Zweigstelle ist → zuständiges Hauptgericht
+const ZWEIGSTELLE = { "eisenhüttenstadt": "AG Frankfurt (Oder)", "guben": "AG Cottbus" };
+
 export function vorschlagen(wohnort, gemerkt) {
   if (!wohnort) return "";
   const w = schluessel(wohnort).replace(/^\d{5}\s+/, "");
   if (gemerkt[schluessel(wohnort)] && GERICHTE[gemerkt[schluessel(wohnort)]]) return gemerkt[schluessel(wohnort)];
   const b = berlinerGericht(wohnort);
   if (b) return b.gericht;
+  for (const [ort, ag] of Object.entries(ZWEIGSTELLE)) if (w.startsWith(ort)) return ag;
   let best = "", wert = 0;
   for (const name of Object.keys(GERICHTE)) {
     const s = sitz(name);
