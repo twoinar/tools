@@ -53,7 +53,10 @@ export async function erstellen(d, notar, gerichtName, a, text, anlagen = []) {
   const titel = notar.anrede === "Frau" ? "Notarin" : "Notar";
   schreiben(`${titel} ${notar.vorname} ${notar.nachname} · ${notar.strasse} · ${notar.plz} ${notar.ort}`, { groesse: 8, abstand: 12 });
   y = 700;
-  schreiben(gerichtName.replace(/^AG /, "Amtsgericht "));
+  // „AG Frankfurt (Oder) – Zweigstelle Eisenhüttenstadt“ → zwei Zeilen: Gericht, „- Zweigstelle … -“
+  const [gericht, zweig] = gerichtName.replace(/^AG /, "Amtsgericht ").split(" – ");
+  schreiben(gericht);
+  if (zweig) schreiben(`- ${zweig} -`);
   if (a.abteilung) schreiben(`- ${a.abteilung} -`);
   y = 600;
   const heute = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
