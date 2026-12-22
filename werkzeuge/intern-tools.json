@@ -43,6 +43,12 @@
     "nach": "telefonnotiz"
   },
   {
+    "ordner": "xnp",
+    "titel": "📨 XNP – Erbausschlagung und sonstige Anträge",
+    "text": "Urkunde aus „Signierte Dokumente“ laden, Angaben prüfen, Importordner für XNP mit Anschreiben erstellen; alle Amtsgerichte; alles lokal im Browser",
+    "nach": "anonymisierung"
+  },
+  {
     "url": "https://grundbuch.brandenburg.de/solumstar/anmeldung.htm",
     "titel": "📖 Grundbucheinsicht Brandenburg",
     "text": "Anmeldung zum Grundbuchabruf (SolumSTAR), öffnet im neuen Tab"
