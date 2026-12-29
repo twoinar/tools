@@ -2130,21 +2130,23 @@ const versandPraefix = u => u.replace(/[\\/:*?"<>|]/g,"-").replace(/\s+/g,"") + 
 const gsUvzWert = () => (art()==="kauf" && istAn("kauf_grundschuld")) ? document.querySelector('[data-f="kgs_uvz"]').value.trim() : "";
 /* Verteilerzettel der Grundschuld: Kopien und Nachgenehmigung im Abschnitt Finanzierungsgrundschuld.
    Wer im Bogen nicht als Veräußerer/Erwerber steht (meist die Bank), kommt in die Zeile Gläubiger. */
+/* Genehmigung ausgedruckt und dem Beteiligten ausgehändigt (Makro: genehmigungPapier, oder ohne Mail-Adresse perPost) */
+function genAusgedruckt(e){ return !!(e.genehmigungPapier || e.perPost); }
 function grundschuldVersand(d, protokoll){
   const tag = deDatum(d.zeit||new Date().toISOString()), iso = (d.zeit||new Date().toISOString()).slice(0,10);
   const q = s => document.querySelector(`[data-f="${s}"]`);
   for (const e of d.eintraege||[]){
     const post = !!e.perPost, tr = zeileFuerName(e.name);
     const k = tr && KGS_ROLLEN.includes(tr.dataset.rolle) ? tr.dataset.rolle : "gl";
-    const was = [!post&&e.eabschrift&&"eAbschrift per E-Mail", !post&&e.einfach&&"einfache Abschrift per E-Mail", e.genehmigung&&(post?"Genehmigungserklärung für die Post ausgedruckt":"Genehmigungserklärung per E-Mail"), e.papier&&"Kopie auf Papier", e.ben&&"eAbschrift für beN abgelegt (in XNP versenden)"].filter(Boolean);
+    const was = [!post&&e.eabschrift&&"eAbschrift per E-Mail", !post&&e.einfach&&"einfache Abschrift per E-Mail", e.genehmigung&&(genAusgedruckt(e)?"Genehmigungserklärung ausgedruckt und ausgehändigt":"Genehmigungserklärung per E-Mail"), e.papier&&"Kopie auf Papier", e.ben&&"eAbschrift für beN abgelegt (in XNP versenden)"].filter(Boolean);
     protokoll.push(`Grundschuld ${e.name}${k==="gl"&&!tr?" (als Gläubiger)":""}: ${was.join(", ")}`);
     const n = (e.eabschrift?1:0) + (e.einfach?1:0) + (e.papier?1:0);
     kopienErteilt(f=>q(`kgs_${k}_${f}`), e, post);
     if (e.genehmigung){
       q("kgs_ng").checked = true;
       if (!q("kgs_ng_durch").value.includes(e.name)) q("kgs_ng_durch").value = [q("kgs_ng_durch").value, e.name].filter(Boolean).join(", ");
-      if (!post){ q("kgs_ng_eingeholt").checked = true; if (!q("kgs_ng_am").value || iso < q("kgs_ng_am").value) q("kgs_ng_am").value = iso; }
-      q("kgs_ng_hinweis").value = [q("kgs_ng_hinweis").value, `Genehmigungserklärung${e.genehmigungOhneBegl?" (ohne Beglaubigung)":""} am ${tag} ${post?`ausgedruckt, per Post an ${e.name}`:`per E-Mail an ${e.name} (${e.email})`} versandt.`].filter(Boolean).join("\n");
+      if (!genAusgedruckt(e)){ q("kgs_ng_eingeholt").checked = true; if (!q("kgs_ng_am").value || iso < q("kgs_ng_am").value) q("kgs_ng_am").value = iso; }
+      q("kgs_ng_hinweis").value = [q("kgs_ng_hinweis").value, `Genehmigungserklärung${e.genehmigungOhneBegl?" (ohne Beglaubigung)":""} am ${tag} ${genAusgedruckt(e)?`ausgedruckt und an ${e.name} ausgehändigt`:`per E-Mail an ${e.name} (${e.email}) versandt`}.`].filter(Boolean).join("\n");
     }
   }
   const bem = q("bemerkungen");
@@ -2156,14 +2158,14 @@ function wuVersand(i, d, protokoll){
   const zeilen = [];
   for (const e of d.eintraege||[]){
     const post = !!e.perPost;
-    const was = [!post&&e.eabschrift&&"eAbschrift per E-Mail", !post&&e.einfach&&"einfache Abschrift per E-Mail", e.genehmigung&&(post?"Genehmigungserklärung für die Post ausgedruckt":"Genehmigungserklärung per E-Mail"), e.papier&&"Kopie auf Papier", e.ben&&"eAbschrift für beN abgelegt (in XNP versenden)"].filter(Boolean);
+    const was = [!post&&e.eabschrift&&"eAbschrift per E-Mail", !post&&e.einfach&&"einfache Abschrift per E-Mail", e.genehmigung&&(genAusgedruckt(e)?"Genehmigungserklärung ausgedruckt und ausgehändigt":"Genehmigungserklärung per E-Mail"), e.papier&&"Kopie auf Papier", e.ben&&"eAbschrift für beN abgelegt (in XNP versenden)"].filter(Boolean);
     if (!was.length) continue;
     zeilen.push(`${e.name}: ${was.join(", ")}`);
     protokoll.push(`UVZ ${wuF(i,"uvz").value.trim()} ${e.name}: ${was.join(", ")}`);
     if (e.genehmigung){
       wuF(i,"ng").checked = true;
       if (!wuF(i,"ng_durch").value.includes(e.name)) wuF(i,"ng_durch").value = [wuF(i,"ng_durch").value, e.name].filter(Boolean).join(", ");
-      if (!post){ wuF(i,"ng_ein").checked = true; if (!wuF(i,"ng_am").value || iso < wuF(i,"ng_am").value) wuF(i,"ng_am").value = iso; }
+      if (!genAusgedruckt(e)){ wuF(i,"ng_ein").checked = true; if (!wuF(i,"ng_am").value || iso < wuF(i,"ng_am").value) wuF(i,"ng_am").value = iso; }
     }
   }
   if (zeilen.length) wuF(i,"versand").value = [wuF(i,"versand").value, `${tag}: ` + zeilen.join("; ")].filter(Boolean).join("\n");
@@ -2210,7 +2212,7 @@ async function versandUebernehmen(still){
     for (const e of d.eintraege||[]){
       const tr = zeileFuerName(e.name) || freieZeile(e.name);
       const post = !!e.perPost;  // keine Mail-Adresse: Abschrift und Genehmigung wurden für den Postversand ausgedruckt
-      const was = [!post&&e.eabschrift&&"eAbschrift per E-Mail", !post&&e.einfach&&"einfache Abschrift per E-Mail", e.genehmigung&&(post?"Genehmigungserklärung für die Post ausgedruckt":"Genehmigungserklärung per E-Mail"), e.papier&&"Kopie auf Papier", e.ben&&"eAbschrift für beN abgelegt (in XNP versenden)"].filter(Boolean);
+      const was = [!post&&e.eabschrift&&"eAbschrift per E-Mail", !post&&e.einfach&&"einfache Abschrift per E-Mail", e.genehmigung&&(genAusgedruckt(e)?"Genehmigungserklärung ausgedruckt und ausgehändigt":"Genehmigungserklärung per E-Mail"), e.papier&&"Kopie auf Papier", e.ben&&"eAbschrift für beN abgelegt (in XNP versenden)"].filter(Boolean);
       protokoll.push(`${e.name}: ${was.join(", ")}`);
       if (tr){
         const k = tr.dataset.rolle, el = f => document.querySelector(`[data-f="${k}_${f}"]`);
@@ -2220,12 +2222,12 @@ async function versandUebernehmen(still){
         const q = s => document.querySelector(`[data-f="${s}"]`);
         q("nachgen_erforderlich").checked = true;
         if (!q("nachgen_durch").value.includes(e.name)) q("nachgen_durch").value = [q("nachgen_durch").value, e.name].filter(Boolean).join(", ");
-        if (!post){
+        if (!genAusgedruckt(e)){
           q("nachgen_bereits_eingeholt").checked = true;
           const iso = (d.zeit||new Date().toISOString()).slice(0,10);
           if (!q("nachgen_eingeholt_am").value || iso < q("nachgen_eingeholt_am").value) q("nachgen_eingeholt_am").value = iso;
         }
-        q("nachgen_hinweis").value = [q("nachgen_hinweis").value, `Genehmigungserklärung${e.genehmigungOhneBegl?" (ohne Beglaubigung)":""} am ${tag} ${post?`ausgedruckt, per Post an ${e.name}`:`per E-Mail an ${e.name} (${e.email})`} versandt.`].filter(Boolean).join("\n");
+        q("nachgen_hinweis").value = [q("nachgen_hinweis").value, `Genehmigungserklärung${e.genehmigungOhneBegl?" (ohne Beglaubigung)":""} am ${tag} ${genAusgedruckt(e)?`ausgedruckt und an ${e.name} ausgehändigt`:`per E-Mail an ${e.name} (${e.email}) versandt`}.`].filter(Boolean).join("\n");
       }
     }
     const bem = document.querySelector('[data-f="bemerkungen"]');
@@ -2575,6 +2577,6 @@ function zugriffLeisteEinrichten(holeOrdner){
 }
 zugriffLeisteEinrichten(async () => { if (!signiertOrdner) signiertOrdner = (await idbGet("signiert")) || null; return [[ordner, "readwrite"], [signiertOrdner, "read"]]; });
 </script>
-<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.48 · Stand 17.12.2026</p><style>@media print{.stand-version{display:none}}</style>
+<p class="stand-version" style="font:12px/1.4 system-ui,sans-serif;color:#80868b;text-align:center;margin:24px 0 12px">Version 1.49 · Stand 29.12.2026</p><style>@media print{.stand-version{display:none}}</style>
 </body>
 </html>
