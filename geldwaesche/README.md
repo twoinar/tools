@@ -23,3 +23,17 @@ Hochrisikostaaten: EU-Liste, anwendbar ab 29.01.2026. Bei Änderungen `HOCHRISIK
 `HOCHRISIKO_STAND` in `js/staaten.js` anpassen (oder in der Seite unter „Einstellungen“).
 
 Testverträge mit erfundenen Personen: `testdaten/` (`erzeuge_testvertraege.py` erzeugt PDF und DOCX).
+
+## Verdachtsmeldung vorbereiten (`meldung.html`, ab 30.12.2026)
+
+Vertrag (PDF, DOCX, TXT) hineinziehen oder aus der Prüfung mit „Verdachtsmeldung an die FIU vorbereiten“
+übernehmen. Die Seite erkennt Meldetatbestände aus dem Vertrag (oben, vorausgewählt) und zeigt alle übrigen
+als Abhakfelder mit einfacher Erklärung (z. B. Zahlung vor der Beurkundung, die erst Kontoauszüge zeigen).
+Personen, Grundstück und Kaufpreis werden aus dem Vertrag vorbelegt; Zahlungen aus den Belegen eintragen.
+
+Ausgabe: Blöcke in der Reihenfolge des GwG-Meldeportals der BNotK / goAML Web (Allgemeine Angaben, Sachverhalt,
+Rechtsgeschäft, Grundstück, Geschäftsbeziehung, Beteiligte, Transaktionen, Ergänzende Informationen, Dokumente)
+mit Kopier-Knopf, fertig formulierte Sachverhaltsdarstellung (§ 3 GwGMeldV), Frist nach § 46 Abs. 1 GwG
+(Feiertage je Land), Druck als Aktenentwurf. Falldaten werden nicht gespeichert; nur Notarname und Amtssitz.
+Eine goAML-XML-Datei erzeugt die Seite noch nicht (XSD liegt nur im internen Bereich der FIU).
+Testvertrag: `testdaten/4-vorauszahlung.*` (erfundene Personen).
