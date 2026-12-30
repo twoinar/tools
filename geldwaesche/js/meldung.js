@@ -4,9 +4,10 @@ import { dateiLesen } from "./lesen.js";
 import { erkennen, euro, ausschnitt } from "./erkennen.js";
 import { PUNKTE } from "./regeln.js";
 import { landZuCode, EU_EWR } from "./staaten.js";
+import { goamlXml, indikatorVorschlag, INDIKATOREN } from "./goaml.js";
 
 const $ = (s) => document.querySelector(s);
-const z = { f: null, personen: [], zahlungen: [], gruende: new Set(), datei: "" };
+const z = { f: null, personen: [], zahlungen: [], gruende: new Set(), datei: "", indikatoren: null };
 
 // ---------- kleine Helfer ----------
 function el(tag, attrs = {}, ...kinder) {
@@ -286,6 +287,7 @@ function uebernehmen(text) {
   z.f = f;
   z.gruende = new Set();
   z.ausVertrag = new Set();
+  z.indManuell = false;
   z.personen = [];
   z.zahlungen = [];
   if (f) {
@@ -470,6 +472,72 @@ function blockTexte() {
   return b;
 }
 
+
+// ---------- goAML-Importdatei ----------
+function bankTeilen(s) {
+  const t = String(s || "");
+  let m = t.match(/\bBIC:?\s*([A-Za-z0-9]{8}(?:[A-Za-z0-9]{3})?)\b/i);
+  if (!m) m = [...t.matchAll(/\b([A-Z]{4}([A-Z]{2})[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b/g)].find((x) => x[1].length === 11 || /\d/.test(x[1]) || EU_EWR.has(x[2]));
+  if (!m) return { bic: "", bank: t.trim() };
+  const bank = t.replace(m[0], "").replace(/[,;/\s]+$/, "").replace(/^[,;/\s]+/, "").trim();
+  return { bic: m[1].toUpperCase(), bank };
+}
+function inhaberFinden(text, rolle) {
+  const t = String(text || "");
+  const treffer = z.personen.filter((p) => personName(p) && t.includes(p.art === "juristisch" ? p.firma : p.nachname) && (p.art === "juristisch" || t.includes(p.vorname.split(" ")[0])));
+  if (treffer.length) return treffer;
+  if (!t.trim()) return nachRolle(rolle);
+  return t.split(/\s+und\s+|,\s*/).filter(Boolean).map((n) => {
+    const teile = n.trim().split(/\s+/);
+    return { art: "natuerlich", vorname: teile.slice(0, -1).join(" "), nachname: teile.pop() };
+  });
+}
+function xmlDaten() {
+  const lage = anschriftZerlegen(v("lage"));
+  return {
+    rentityId: v("rentity"), benutzer: v("benutzer"), aktenzeichen: v("aktenzeichen") || v("uvz"), vormeldung: v("vormeldung"),
+    meldedatum: v("meldedatum") || heuteIso(), sachverhalt: sachverhalt(), hinweise: massnahmenText(),
+    indikatoren: [...(z.indikatoren || [])],
+    zahlungen: z.zahlungen.filter((zg) => zg.datum).map((zg, i) => ({
+      nr: `${(v("uvz") || "Meldung").replace(/[^\w-]/g, "-")}-${i + 1}`, datum: zg.datum, betrag: zahl(zg.betrag),
+      bar: /bar/i.test(zg.verfahren || ""), zweck: zg.zweck,
+      von: { iban: zg.zahlerIban, ...bankTeilen(zg.zahlerBank), inhaber: inhaberFinden(zg.zahler, "Käufer"), inhaberText: zg.zahler },
+      an: { iban: zg.empfIban, ...bankTeilen(zg.empfBank), inhaber: inhaberFinden(zg.empfaenger, "Verkäufer"), inhaberText: zg.empfaenger },
+    })),
+    objekt: (v("grundbuch") || v("flurstueck") || v("lage")) ? {
+      beschreibung: [v("objektart"), v("flurstueck"), v("lage") && `Lage: ${v("lage")}`].filter(Boolean).join(", "),
+      eigentuemer: liste(nachRolle("Verkäufer").map(personName)), wert: zahl(v("kaufpreis")), groesse: v("groesse"),
+      grundbuch: v("grundbuch") && `Grundbuch von ${v("grundbuch")}`, flurstueck: v("flurstueck"),
+      adresse: lage.strasse || lage.ort ? lage : null,
+    } : null,
+  };
+}
+function massnahmenText() {
+  const ende = fristEnde(v("meldedatum"), $("#land").value);
+  return [
+    $("#vollzug-angehalten").checked ? `Der Vollzug der Urkunde (Anträge beim Grundbuchamt, Fälligkeitsmitteilung) wird bis zum Ablauf der Frist nach § 46 Abs. 1 GwG${ende ? ` (${datumDe(ende)})` : ""} angehalten.` : "",
+    "Die Beteiligten werden über die Meldung nicht informiert (§ 47 Abs. 1 GwG).",
+  ].filter(Boolean).join(" ");
+}
+function indikatorenZeigen() {
+  if (!z.indManuell) z.indikatoren = indikatorVorschlag(z.gruende, { eilig: v("eilfall") === "ja", nachmeldung: !!v("vormeldung"), verdacht: !!v("verdacht") });
+  const ziel = $("#indikatoren");
+  ziel.replaceChildren();
+  for (const [code, text] of Object.entries(INDIKATOREN)) {
+    const cb = el("input", { type: "checkbox", checked: z.indikatoren.has(code) });
+    cb.addEventListener("change", () => { z.indManuell = true; cb.checked ? z.indikatoren.add(code) : z.indikatoren.delete(code); });
+    const zeile = el("label", {}, cb, el("span", {}, `${code} – ${text}`));
+    if (!z.indikatoren.has(code) && !/^(A1000|A1001|A4000|B2101|B2104|B1305|B1304|C1015|D1014|D1019|D1020|B2401)$/.test(code)) zeile.classList.add("selten");
+    ziel.append(zeile);
+  }
+}
+function xmlErzeugen() {
+  const { xml, fehler } = goamlXml(xmlDaten());
+  $("#xml-meldung").textContent = fehler.length ? `Noch nicht vollständig: ${fehler.join("; ")}.` : "Datei ist vollständig. Bitte in goAML als Entwurf öffnen und prüfen.";
+  $("#xml-meldung").className = fehler.length ? "meldung warnung" : "meldung erfolg";
+  return fehler.length ? null : xml;
+}
+
 function fristZeigen() {
   const ende = fristEnde(v("meldedatum"), $("#land").value);
   $("#frist").textContent = ende ? `Frist § 46 Abs. 1 GwG: Ablauf des ${datumDe(ende)} (dritter Werktag nach Abgang der Meldung am ${datumDe(v("meldedatum"))}; Samstage und Feiertage zählen nicht). Vollzug danach nur, wenn die FIU oder die Staatsanwaltschaft ihn nicht untersagt hat.` : "";
@@ -478,6 +546,7 @@ function fristZeigen() {
 
 function neu() {
   const ende = fristZeigen();
+  indikatorenZeigen();
   const ziel = $("#bloecke");
   ziel.replaceChildren();
   const bl = blockTexte();
@@ -554,3 +623,20 @@ try {
   const t = sessionStorage.getItem("gw-vertragstext");
   if (t) { sessionStorage.removeItem("gw-vertragstext"); z.datei = sessionStorage.getItem("gw-dateiname") || "Vertrag aus der Geldwäscheprüfung"; sessionStorage.removeItem("gw-dateiname"); uebernehmen(t); }
 } catch { /* nichts */ }
+
+$("#xml-speichern").addEventListener("click", () => {
+  neu();
+  const xml = xmlErzeugen();
+  if (!xml) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml;charset=utf-8" }));
+  a.download = `goAML Verdachtsmeldung ${(v("uvz") || "Entwurf").replace(/[\\/:*?"<>|]/g, "-")}.xml`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("#xml-kopieren").addEventListener("click", async () => {
+  neu();
+  const { xml } = goamlXml(xmlDaten());
+  try { await navigator.clipboard.writeText(xml); $("#xml-meldung").textContent = "XML kopiert. In goAML unter „XML-Schema Validator“ einfügen und „Prüfen“ klicken."; } catch { meldung("Kopieren nicht möglich.", "warnung"); }
+});
+$("#alle-codes").addEventListener("change", (e) => $("#indikatoren").classList.toggle("alle", e.target.checked));

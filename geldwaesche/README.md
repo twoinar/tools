@@ -35,5 +35,12 @@ Ausgabe: Blöcke in der Reihenfolge des GwG-Meldeportals der BNotK / goAML Web (
 Rechtsgeschäft, Grundstück, Geschäftsbeziehung, Beteiligte, Transaktionen, Ergänzende Informationen, Dokumente)
 mit Kopier-Knopf, fertig formulierte Sachverhaltsdarstellung (§ 3 GwGMeldV), Frist nach § 46 Abs. 1 GwG
 (Feiertage je Land), Druck als Aktenentwurf. Falldaten werden nicht gespeichert; nur Notarname und Amtssitz.
-Eine goAML-XML-Datei erzeugt die Seite noch nicht (XSD liegt nur im internen Bereich der FIU).
+Importdatei für goAML (Abschnitt 9, `js/goaml.js`): erzeugt eine Verdachtsmeldung mit Transaktion (Meldungsart VMT)
+nach goAML-Schema 5.0.2 (Stand 30.12.2026; XSD im internen goAML-Bereich unter Neue Meldungen → XML-Schema Validator,
+nicht im Repository). Enthalten: Organisations-ID (rentity_id, einmalig in Abschnitt 2 eintragen, wird gespeichert),
+Aktenzeichen, Sachverhalt (reason, max. 8.000 Zeichen), Maßnahmen (action), je Zahlung eine Transaktion mit Konten,
+Kontoinhabern (Person oder Gesellschaft) und dem Grundstück als Vermögensgegenstand, Meldegründe (report_indicators,
+Vorschlag aus den Tatbeständen, abänderbar). Mit Testdaten gegen das XSD geprüft (xmllint).
+In goAML: Neue Meldungen → Web-Meldungen erfassen → „Neue Meldung durch XML-Datei erstellen“; die Meldung öffnet
+als Entwurf, dort prüfen, Anlagen anhängen und selbst übertragen. Bei neuer Schemafassung `goaml.js` anpassen.
 Testvertrag: `testdaten/4-vorauszahlung.*` (erfundene Personen).

@@ -43,6 +43,8 @@
       <p class="hilfe">Name und Amtssitz merkt sich dieser Browser; alles andere wird nicht gespeichert.</p>
       <div class="raster">
         <label>Notar(in) <input id="notar" data-merken></label>
+        <label>goAML-Organisations-ID <input id="rentity" data-merken inputmode="numeric" placeholder="steht in goAML im Meldungskopf"></label>
+        <label>goAML-Benutzername (optional) <input id="benutzer" data-merken></label>
         <label>Amtssitz <input id="amtssitz" data-merken></label>
         <label>Eigenes Aktenzeichen <input id="aktenzeichen" placeholder="z. B. UVZ 1201/2026"></label>
         <label>Bezugsmeldung (falls frühere Meldung) <input id="vormeldung" placeholder="Aktenzeichen FIU / eigene Vormeldung"></label>
@@ -131,10 +133,24 @@
       </div>
       <p class="hilfe">Der Ausdruck dient zugleich als Aufzeichnung für die Akte (§ 8 Abs. 1 GwG). Prüfen Sie den Text vor der Abgabe; die Verantwortung für Inhalt und Abgabe liegt beim Notar.</p>
     </section>
+
+    <section>
+      <h2>9. Importdatei für goAML (XML)</h2>
+      <p class="hilfe">Erzeugt eine Verdachtsmeldung mit Transaktion (Meldungstyp „Verdachtsmeldung“) nach dem goAML-Schema. So geht es weiter: in goAML „Neue Meldungen → Web-Meldungen erfassen“, unten bei „Neue Meldung durch XML-Datei erstellen“ die Datei hineinziehen. Die Meldung öffnet sich dann als Entwurf: dort prüfen, die Anlagen (PDF) hochladen und erst dann „Meldung übertragen“. Nicht über „XML-Meldungen hochladen“, dort fehlt die Prüfung als Entwurf.</p>
+      <h3>Gründe für die Meldung (goAML-Codes)</h3>
+      <p class="hilfe">Aus dem Meldegrund oben vorgeschlagen (eigene Zuordnung des Tools, bitte prüfen). Ein Tatbestand der GwGMeldV-Immobilien hat in goAML keinen eigenen Code; er steht im Sachverhalt.</p>
+      <div id="indikatoren" class="gruende"></div>
+      <label><input type="checkbox" id="alle-codes"> alle Codes zeigen</label>
+      <div class="zeile">
+        <button type="button" id="xml-speichern" class="haupt">Importdatei speichern (.xml)</button>
+        <button type="button" id="xml-kopieren">XML kopieren (für den Validator)</button>
+      </div>
+      <p id="xml-meldung" class="hilfe"></p>
+    </section>
   </div>
 </main>
 
 <article id="druck" class="meldung-druck"></article>
-<p class="stand-version kein-druck">Version 1.0 · Stand 30.12.2026</p>
+<p class="stand-version kein-druck">Version 1.1 · Stand 30.12.2026</p>
 </body>
 </html>
