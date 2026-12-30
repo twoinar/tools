@@ -6,7 +6,7 @@ import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht, brandenb
 import { erstellen as anschreibenErstellen } from "./anschreiben.js";
 import { ARTEN, SACHGEBIETE, anlagentyp, bezeichnung } from "./arten.js";
 
-export const VERSION = "2.7 (30.12.2026)";
+export const VERSION = "2.8 (30.12.2026)";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
@@ -392,6 +392,16 @@ async function start() {
   const sel = $("#gericht");
   gerichteAnzeigen();
   sel.onchange = () => sel.classList.toggle("leer", !sel.value);
+  // Amtliches Orts- und Gerichtsverzeichnis: keine Schnittstelle, daher nur öffnen und den Ort kopieren.
+  // Es verlässt nur der Ort (ggf. mit PLZ) diesen PC, und nur über die Zwischenablage des Anwenders.
+  $("#gericht-pruefen").onclick = async () => {
+    const ort = zustaendigkeitsort().replace(/,.*$/, "").trim();
+    let kopiert = false;
+    if (ort) { try { await navigator.clipboard.writeText(ort); kopiert = true; } catch { /* nicht erlaubt */ } }
+    window.open("https://www.justizadressen.nrw.de/de/justiz/suche", "_blank", "noopener");
+    meldung(kopiert ? `„${ort}“ ist kopiert: im Verzeichnis „Amtsgericht“ wählen, mit Strg+V einfügen, Vorschlag anklicken.`
+      : "Im Verzeichnis „Amtsgericht“ wählen und den letzten Wohnort eingeben.", "hinweis");
+  };
   $("#gericht-suche").oninput = () => gerichteAnzeigen($("#gericht-suche").value);
 
   const n = notarLaden();
