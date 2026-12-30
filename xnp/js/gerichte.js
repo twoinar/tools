@@ -193,7 +193,8 @@ export const LAENDER = {"B": "Baden-Württemberg", "D": "Bayern", "F": "Berlin",
 export const land = (name) => LAENDER[(GERICHTE[name] || "")[0]] || "";
 
 import { berlinerGericht } from "./berlin.js";
-export { berlinerGericht };
+import { brandenburgerGericht } from "./brandenburg.js";
+export { berlinerGericht, brandenburgerGericht };
 
 const schluessel = (ort) => ort.toLowerCase().replace(/\bot\b/g, " ").replace(/\s+/g, " ").trim();
 const sitz = (name) => schluessel(name.replace(/^AG /, "")).split(" (")[0];
@@ -211,6 +212,8 @@ export function vorschlagen(wohnort, gemerkt) {
   const b = berlinerGericht(wohnort);
   if (b) return b.gericht;
   for (const [ort, ag] of Object.entries(ZWEIGSTELLE)) if (w.startsWith(ort)) return ag;
+  const bb = brandenburgerGericht(wohnort);
+  if (bb && bb.gericht) return bb.gericht;
   let best = "", wert = 0;
   for (const name of Object.keys(GERICHTE)) {
     if (name.includes("Zweigstelle")) continue;
