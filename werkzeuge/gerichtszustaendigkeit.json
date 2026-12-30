@@ -1,0 +1,12 @@
+{
+  "hinweis": "Quellen der Tabellen xnp/js/brandenburg.js und xnp/js/berlin.js. Der Fingerabdruck wird vom Workflow gepflegt.",
+  "quellen": [
+    {
+      "name": "Brandenburg: § 2 BbgGerOrgG (Gemeinden der Amtsgerichtsbezirke)",
+      "url": "https://bravors.brandenburg.de/gesetze/bbggerorgg",
+      "von": "§ 2 ",
+      "bis": "§ 3 ",
+      "fingerabdruck": ""
+    }
+  ]
+}
