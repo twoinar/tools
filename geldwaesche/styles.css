@@ -125,3 +125,5 @@ details textarea { margin: 8px 0; }
 @media print { .stand-version { display: none; } }
 .gruende strong { font-weight: 500; }
 .gruende input[type=checkbox] { margin-top: 3px; }
+#indikatoren label.selten { display: none; }
+#indikatoren.alle label.selten { display: flex; }
