@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sicherheitssperre: Nach dem Laden darf die Seite keine Daten senden oder nachladen (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Geldwäsche-Verdachtsmeldung vorbereiten</title>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/meldung.js"></script>
+</head>
+<body>
+<header class="kein-druck">
+  <p class="zurueck"><a href="./">← Geldwäscheprüfung</a></p>
+  <h1>Geldwäsche-Verdachtsmeldung vorbereiten</h1>
+  <p class="unter">Liest den Kaufvertrag (PDF, Word oder Text) und stellt die Angaben für die Meldung an die FIU zusammen: Meldegrund, Sachverhalt, Personen, Zahlungen, Grundstück, Maßnahmen und Anlagen, jeweils mit Kopier-Knopf für goAML. <strong>Alles läuft auf diesem PC; es werden keine Daten übertragen oder gespeichert.</strong> Abgeben muss der Notar die Meldung selbst in <a href="https://goaml.fiu.bund.de/" target="_blank" rel="noopener noreferrer">goAML Web</a>.</p>
+  <div class="warnkasten">
+    <strong>Den Beteiligten die Meldung nicht mitteilen</strong> (§ 47 Abs. 1 GwG), auch nicht andeuten. Den Vollzug erst nach Ablauf der Frist des § 46 Abs. 1 GwG betreiben (die Frist wird unten berechnet).
+  </div>
+</header>
+
+<main class="kein-druck">
+  <section>
+    <h2>1. Vertrag laden</h2>
+    <div id="ablage" class="ablage" tabindex="0">
+      <p><strong>Datei hierher ziehen</strong> oder <label class="knopf">Datei wählen …<input type="file" id="datei" accept=".pdf,.docx,.txt" hidden></label></p>
+      <p class="hilfe">PDF (mit Text, kein reiner Scan), Word (.docx) oder Text (.txt). Ohne Vertrag: unten „Ohne Vertrag ausfüllen“.</p>
+    </div>
+    <details>
+      <summary>Oder Vertragstext einfügen</summary>
+      <textarea id="eingabe" rows="8" placeholder="Vertragstext hier einfügen …"></textarea>
+      <button type="button" id="text-pruefen">Text übernehmen</button>
+    </details>
+    <div class="zeile"><button type="button" id="leer-start">Ohne Vertrag ausfüllen</button></div>
+    <p id="meldung" class="meldung" role="status"></p>
+  </section>
+
+  <div id="formular" hidden>
+    <section>
+      <h2>2. Meldender und Aktenzeichen</h2>
+      <p class="hilfe">Name und Amtssitz merkt sich dieser Browser; alles andere wird nicht gespeichert.</p>
+      <div class="raster">
+        <label>Notar(in) <input id="notar" data-merken></label>
+        <label>Amtssitz <input id="amtssitz" data-merken></label>
+        <label>Eigenes Aktenzeichen <input id="aktenzeichen" placeholder="z. B. UVZ 1201/2026"></label>
+        <label>Bezugsmeldung (falls frühere Meldung) <input id="vormeldung" placeholder="Aktenzeichen FIU / eigene Vormeldung"></label>
+        <label>Erstkontakt mit den Beteiligten am <input id="erstkontakt" type="date"></label>
+        <label>Eilfall <select id="eilfall"><option value="nein">nein</option><option value="ja">ja</option></select></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Urkunde und Grundstück</h2>
+      <div class="raster">
+        <label>UVZ-Nr. <input id="uvz"></label>
+        <label>Urkundsdatum <input id="urkundsdatum" type="date"></label>
+        <label>Vertragsart <input id="vertragsart"></label>
+        <label>Kaufpreis (€) <input id="kaufpreis" inputmode="decimal"></label>
+        <label>Objektart <input id="objektart" placeholder="Grundstück, Wohnungseigentum …"></label>
+        <label>Grundbuch <input id="grundbuch" placeholder="… Blatt …"></label>
+        <label class="breit">Flurstück(e) <input id="flurstueck"></label>
+        <label class="breit">Lage (Anschrift) <input id="lage"></label>
+        <label>Größe (m²) <input id="groesse" inputmode="decimal"></label>
+        <label class="breit">Vereinbarte Fälligkeit des Kaufpreises <input id="faelligkeit" placeholder="z. B. 14 Tage nach Fälligkeitsmitteilung des Notars"></label>
+        <label class="breit">Zweck und Art der Geschäftsbeziehung <input id="zweck"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Beteiligte Personen</h2>
+      <p class="hilfe">Aus dem Vertrag vorbelegt; gelb = fehlt noch. Ausweisdaten aus der Ausweiskopie in der Akte ergänzen. Jede Person wird in goAML einzeln eingetragen (§ 3 Abs. 4 GwGMeldV).</p>
+      <div id="personen"></div>
+      <div class="zeile"><button type="button" id="person-neu">+ Person oder Gesellschaft</button></div>
+    </section>
+
+    <section>
+      <h2>5. Meldegrund</h2>
+      <p class="hilfe">Oben stehen die Tatbestände, die das Tool im Vertrag gefunden hat (vorausgewählt, bitte kontrollieren). Darunter alle übrigen zum Abhaken, z. B. eine Zahlung vor der Beurkundung, die erst die Kontoauszüge zeigen.</p>
+      <div id="gruende" class="gruende"></div>
+      <label id="ausnahme-zeile" hidden><input type="checkbox" id="ausnahme" checked> Der Veräußerer ist keine Partei kraft Amtes, kein verbundenes Unternehmen, kein abzulösender Gläubiger, keine juristische Person des öffentlichen Rechts und kein nach § 50 Nr. 1 oder 2 GwG beaufsichtigtes Unternehmen (Ausnahmen § 6 Abs. 1 Nr. 2 Buchst. a bis e, Nr. 3 GwGMeldV-Immobilien)</label>
+      <label class="breit">Weitere Verdachtsmomente (nur wenn es über den Tatbestand hinaus Anhaltspunkte gibt) <textarea id="verdacht" rows="2" placeholder="leer lassen, wenn die Meldung nur wegen des Tatbestands erfolgt"></textarea></label>
+    </section>
+
+    <section>
+      <h2>6. Zahlungen</h2>
+      <p class="hilfe">Angaben aus den vorgelegten Kontoauszügen oder Überweisungsbelegen. Das Land wird aus der IBAN abgeleitet.</p>
+      <div id="zahlungen"></div>
+      <div class="zeile"><button type="button" id="zahlung-neu">+ Zahlung</button></div>
+    </section>
+
+    <section>
+      <h2>7. Kenntnis, Erklärungen, Maßnahmen</h2>
+      <div class="raster">
+        <label>Kenntnis erlangt am <input id="kenntnis-datum" type="date"></label>
+        <label class="breit">Wie <select id="kenntnis-weg">
+          <option value="beurkundung">Belege bei der Beurkundung vorgelegt</option>
+          <option value="nach">Belege nach der Beurkundung vorgelegt</option>
+          <option value="vorher">Belege vor der Beurkundung vorgelegt</option>
+          <option value="mitteilung">mündliche Mitteilung der Beteiligten</option>
+          <option value="bank">Bankbestätigung / Mitteilung der Bank</option>
+        </select></label>
+        <label class="breit">Vorgelegte Belege <input id="belege" value="Kontoauszüge bzw. Überweisungsbelege"></label>
+      </div>
+      <label class="breit">Erklärung der Beteiligten zur Zahlung (falls abgegeben) <textarea id="erklaerung" rows="2" placeholder="z. B. Käufer wollte den Kaufpreis vor dem Jahreswechsel zahlen"></textarea></label>
+      <label class="breit">Prüfung, ob Tatsachen den Sachverhalt entkräften (§ 7 GwGMeldV-Immobilien) <textarea id="entkraeftung" rows="2"></textarea></label>
+      <label class="breit">Wirtschaftlich Berechtigte <input id="wb"></label>
+      <label class="breit">Strafanzeige oder Auskunftsersuchen einer Behörde in der Sache (Behörde, Aktenzeichen) <input id="strafanzeige" placeholder="leer = keine bekannt"></label>
+      <div class="raster">
+        <label>Meldung abgegeben am <input id="meldedatum" type="date"></label>
+        <label class="breit">Feiertage <select id="land">
+          <option value="BB">Brandenburg</option><option value="BE">Berlin</option><option value="MV">Mecklenburg-Vorpommern</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="TH">Thüringen</option><option value="">nur bundesweite</option>
+        </select></label>
+      </div>
+      <p id="frist" class="frist"></p>
+      <label><input type="checkbox" id="vollzug-angehalten" checked> Vollzug (Anträge beim Grundbuchamt, Fälligkeitsmitteilung) bis Fristablauf angehalten</label>
+      <h3>Anlagen (als durchsuchbares PDF hochladen, § 2 Abs. 3, § 3 Abs. 5 GwGMeldV)</h3>
+      <div id="anlagen" class="gruende"></div>
+      <label class="breit">Weitere Anlagen <input id="anlagen-weitere"></label>
+    </section>
+
+    <section>
+      <h2>8. Meldungsentwurf für goAML</h2>
+      <p class="hilfe">Jeden Block mit „Kopieren“ übernehmen und in goAML in das passende Feld einfügen. Der Text wird bei jeder Änderung oben neu erzeugt; Änderungen direkt hier gehen dabei verloren, daher besser oben ändern.</p>
+      <div id="bloecke"></div>
+      <div class="zeile">
+        <button type="button" id="drucken" class="haupt">Entwurf drucken / als PDF zur Akte</button>
+        <button type="button" id="speichern">Als Textdatei speichern</button>
+        <button type="button" id="alles-kopieren">Alles kopieren</button>
+      </div>
+      <p class="hilfe">Der Ausdruck dient zugleich als Aufzeichnung für die Akte (§ 8 Abs. 1 GwG). Prüfen Sie den Text vor der Abgabe; die Verantwortung für Inhalt und Abgabe liegt beim Notar.</p>
+    </section>
+  </div>
+</main>
+
+<article id="druck" class="meldung-druck"></article>
+<p class="stand-version kein-druck">Version 1.0 · Stand 30.12.2026</p>
+</body>
+</html>

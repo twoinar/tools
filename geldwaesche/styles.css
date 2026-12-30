@@ -99,3 +99,29 @@ details textarea { margin: 8px 0; }
   .vermerk td, .vermerk th { border: 1px solid #999; padding: 3pt 5pt; vertical-align: top; text-align: left; font-size: 10pt; }
   .vermerk .klein { font-size: 9pt; color: #333; }
 }
+
+/* ---------- Verdachtsmeldung ---------- */
+.karte-person, .karte-zahlung { border: 1px solid var(--rand); border-radius: 8px; padding: 8px 12px 12px; margin: 8px 0; background: var(--flaeche); }
+.karte-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+.gruende label { margin: 4px 0; align-items: flex-start; }
+.gruende small { display: block; color: var(--leise); font-size: 13px; }
+.warnkasten { border-left: 6px solid var(--orange); background: var(--flaeche); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+.block { border: 1px solid var(--rand); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.block-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.block-kopf h3 { margin: 4px 0; }
+.block pre { font-size: 14px; }
+.zaehler { font-size: 12px; color: var(--leise); }
+.zaehler.zu-lang { color: var(--rot); font-weight: 600; }
+.frist { font-weight: 600; }
+.meldung-druck { display: none; }
+@media print {
+  .meldung-druck { display: block; }
+  .meldung-druck h1 { font-size: 15pt; margin: 0 0 6pt; }
+  .meldung-druck h2 { font-size: 12pt; margin: 12pt 0 4pt; }
+  .meldung-druck pre { font: 11pt/1.4 "Times New Roman", serif; white-space: pre-wrap; }
+  .meldung-druck .klein { font-size: 9pt; color: #333; }
+}
+.stand-version { font: 12px/1.4 system-ui, sans-serif; color: #80868b; text-align: center; margin: 24px 0 12px; }
+@media print { .stand-version { display: none; } }
+.gruende strong { font-weight: 500; }
+.gruende input[type=checkbox] { margin-top: 3px; }

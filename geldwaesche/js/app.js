@@ -1,10 +1,8 @@
 // Oberfläche der Geldwäscheprüfung. Liest die Datei im Browser, nichts verlässt den PC.
-import * as pdfjs from "../vendor/pdf.min.mjs";
+import { dateiLesen } from "./lesen.js";
 import { erkennen, euro } from "./erkennen.js";
 import { PUNKTE, GRUPPEN, startwert, gesamt, entlastend } from "./regeln.js";
 import { HOCHRISIKO_STAND, hochrisikoListe } from "./staaten.js";
-
-pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
 const zustand = { f: null, werte: {}, datei: "" };
@@ -24,47 +22,6 @@ function speicher(name, wert) {
 }
 
 // ---------- Datei lesen ----------
-async function pdfText(buffer) {
-  const doc = await pdfjs.getDocument({ data: buffer, isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise;
-  let text = "";
-  for (let i = 1; i <= doc.numPages; i++) {
-    const inhalt = await (await doc.getPage(i)).getTextContent();
-    for (const item of inhalt.items) text += item.str + (item.hasEOL ? "\n" : "");
-    text += "\n";
-  }
-  await doc.destroy();
-  return text;
-}
-
-async function docxText(buffer) {
-  const zip = await window.JSZip.loadAsync(buffer);
-  const datei = zip.file("word/document.xml");
-  if (!datei) throw new Error("keine Word-Datei");
-  const xml = new DOMParser().parseFromString(await datei.async("string"), "application/xml");
-  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-  const absaetze = [];
-  for (const p of xml.getElementsByTagNameNS(W, "p")) {
-    let s = "";
-    for (const el of p.getElementsByTagNameNS(W, "*")) {
-      if (el.localName === "t") s += el.textContent;
-      else if (el.localName === "tab") s += " ";
-      else if (el.localName === "br") s += "\n";
-    }
-    absaetze.push(s);
-  }
-  return absaetze.join("\n");
-}
-
-async function dateiLesen(datei) {
-  const name = datei.name.toLowerCase();
-  const buffer = await datei.arrayBuffer();
-  if (name.endsWith(".pdf")) return pdfText(buffer);
-  if (name.endsWith(".docx")) return docxText(buffer);
-  if (name.endsWith(".txt")) return new TextDecoder("utf-8").decode(buffer);
-  if (name.endsWith(".doc") || name.endsWith(".rtf")) throw new Error("Bitte den Vertrag in Word als .docx oder als PDF speichern.");
-  throw new Error("Dateityp wird nicht unterstützt (PDF, DOCX oder TXT).");
-}
-
 async function laden(datei) {
   meldung(`Lese ${datei.name} …`);
   try {
@@ -239,6 +196,7 @@ function gesamtZeigen() {
   const fehlend = PUNKTE.filter((p) => zustand.werte[p.id].wert === "entkraeftet" && !zustand.werte[p.id].begruendung.trim());
   const box = $("#gesamt");
   box.className = `gesamt stufe-${g.stufe}`;
+  $("#zur-meldung").classList.toggle("haupt", g.stufe === "rot");
   box.replaceChildren();
   box.appendChild(document.createElement("h3")).textContent = g.titel;
   box.appendChild(document.createElement("p")).textContent = g.text;
@@ -400,3 +358,13 @@ function neuErkennen() {
   bewerten(false);
 }
 hrListeZeigen();
+
+// Weiter zur Verdachtsmeldung: Vertragstext und angekreuzte Tatbestände nur für diesen Tab übergeben
+$("#zur-meldung").addEventListener("click", () => {
+  try {
+    sessionStorage.setItem("gw-vertragstext", zustand.f?.text || "");
+    sessionStorage.setItem("gw-dateiname", zustand.datei || "");
+    sessionStorage.setItem("gw-meldegruende", JSON.stringify(PUNKTE.filter((p) => p.gruppe === "melde" && zustand.werte[p.id]?.wert === "ja").map((p) => p.id)));
+  } catch { /* ohne Übergabe: Vertrag auf der nächsten Seite neu laden */ }
+  location.href = "meldung.html";
+});

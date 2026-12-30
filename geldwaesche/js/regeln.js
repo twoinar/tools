@@ -174,13 +174,13 @@ export const PUNKTE = [
   },
   {
     id: "m6_1_1", gruppe: "melde", norm: "§ 6 Abs. 1 Nr. 1 GwGMeldV-Immobilien",
-    titel: `Zahlung mit Bargeld, Kryptowerten, Gold, Platin oder Edelsteinen ab ${euro(SCHWELLE_BAR)} oder über ein Konto in einem Drittstaat, in dem der Zahlende nicht ansässig ist`,
+    titel: `Zahlung mit Bargeld, Kryptowerten, Gold, Platin oder Edelsteinen von mehr als ${euro(SCHWELLE_BAR)} oder über ein Konto in einem Drittstaat, in dem der Zahlende nicht ansässig ist`,
     auto: (f) => {
       const bar = [...f.treffer.bar, ...f.treffer.krypto, ...f.treffer.edelmetall];
       const funde = bar.map((x) => x.text + (x.betrag ? ` [${euro(x.betrag)}]` : ""));
       const dritt = f.treffer.ibans.filter((x) => x.drittstaat);
       funde.push(...dritt.map((x) => `Konto in ${x.land}: ${x.iban} – ist der Zahlende dort ansässig?`));
-      if (bar.some((x) => x.betrag == null || x.betrag >= SCHWELLE_BAR)) return { vorschlag: "ja", funde };
+      if (bar.some((x) => x.betrag == null || x.betrag > SCHWELLE_BAR)) return { vorschlag: "ja", funde };
       return funde.length ? { vorschlag: "pruefen", funde } : { vorschlag: "nein", funde: [] };
     },
   },
