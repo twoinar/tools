@@ -2,11 +2,11 @@
 import * as pdfjs from "../vendor/pdf.min.mjs";
 import { auslesen } from "./auslesen.js";
 import { nachricht, CODES } from "./xjustiz.js";
-import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht } from "./gerichte.js";
+import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht, brandenburgerGericht } from "./gerichte.js";
 import { erstellen as anschreibenErstellen } from "./anschreiben.js";
 import { ARTEN, SACHGEBIETE, anlagentyp, bezeichnung } from "./arten.js";
 
-export const VERSION = "2.6 (22.12.2026)";
+export const VERSION = "2.7 (30.12.2026)";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
@@ -207,9 +207,7 @@ function maskeFuellen(d) {
   }
   $("#personen").innerHTML = "";
   d.ausschlagende.forEach(personZeile);
-  $("#kinder").textContent = d.kinder.length
-    ? d.kinder.map((k) => `${k.vorname} ${k.nachname}${k.geburtsdatum ? `, geb. ${k.geburtsdatum}` : ""}`).join("\n")
-    : "–";
+  $("#kinder").value = d.kinder.map((k) => `${k.vorname} ${k.nachname}${k.geburtsdatum ? `, geb. ${k.geburtsdatum}` : ""}`).join("\n");
   gerichtVorschlagen(true);
   // Vorrang hat das Gericht des Wohnorts; das anschreibende Gericht nur, wenn dafür nichts bekannt ist
   if (!$("#gericht").value && d.gericht_ort && GERICHTE[`AG ${d.gericht_ort}`]) $("#gericht").value = `AG ${d.gericht_ort}`;
@@ -239,9 +237,11 @@ function gerichtVorschlagen(neu = false) {
   if (sel.value && !neu) return;
   sel.value = vorschlagen(zustaendigkeitsort(), lokal.lesen("orte", {})) || "";
   sel.classList.toggle("leer", !sel.value);
-  const b = berlinerGericht(zustaendigkeitsort());
-  $("#gericht-hinweis").textContent = b && b.hinweis ? b.hinweis : "";
-  if (b && b.hinweis) sel.classList.add("leer");
+  const ort = zustaendigkeitsort();
+  const b = berlinerGericht(ort) || (/eisenhüttenstadt|guben/i.test(ort) ? null : brandenburgerGericht(ort));
+  const hinweis = b && b.hinweis && sel.value === (b.gericht || sel.value) ? b.hinweis : "";
+  $("#gericht-hinweis").textContent = hinweis;
+  if (hinweis) sel.classList.add("leer");
 }
 
 function daten() {

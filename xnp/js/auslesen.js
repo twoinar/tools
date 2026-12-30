@@ -187,6 +187,24 @@ export function auslesen(roh) {
     }
   }
 
+  // Weitere Formulierungen: „für unser minderjähriges Kind Max Muster, geboren am …“, „für unsere minderjährige
+  // Tochter …“, „als gesetzliche Vertreter unseres minderjährigen Sohnes …“. Gesucht wird nach jedem „minderjährig“
+  // bzw. „gesetzliche Vertreter“ im Text bis zum Satzende; Ausschlagende und Erblasser zählen nicht als Kind.
+  if (!d.kinder.length) {
+    const schonDa = new Set([...d.ausschlagende.map((p) => `${p.vorname} ${p.nachname}`),
+      d.erblasser ? `${d.erblasser.vorname} ${d.erblasser.nachname}` : ""]);
+    const KIND = new RegExp(`(?:Kind(?:es)?|Kinder|Tochter|Töchter|Sohn(?:es)?|Söhne|nämlich|und|,)\\s+(?:(?:der|die|das|den|dem|des)\\s+)?`
+      + `(${NAME}),?\\s+geb(?:oren|\\.)?\\s*(?:am\\s+)?(${DATUM}|${DATUM_LANG})`, "g");
+    for (const h of t.matchAll(/minderjährig|gesetzliche[n]? Vertreter|elterliche[n]? Sorge/g)) {
+      const satz = t.slice(h.index, h.index + 400).split(/(?<=\b(?:aus|ausschlagen))\.|Hiermit|Der Notar|Die Erschienenen/)[0];
+      for (const k of satz.matchAll(KIND)) {
+        const name = k[1].replace(/^(?:Frau|Herrn?)\s+/, "").trim();
+        if (!name || schonDa.has(name) || /^(?:Kind|Tochter|Sohn|Erblasser|Notar)/.test(name)) continue;
+        if (!d.kinder.some((c) => `${c.vorname} ${c.nachname}` === name)) d.kinder.push(person(name, { geburtsdatum: datumIso(k[2]) }));
+      }
+    }
+  }
+
   m = t.match(new RegExp(`, (?:den )?(${DATUM_LANG})`)) || t.match(new RegExp(`[a-z)], (?:den )?(${DATUM})(?![\\d.])`));
   if (m) d.urkundsdatum = datumIso(m[1]);
 
