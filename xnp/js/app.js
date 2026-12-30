@@ -6,7 +6,7 @@ import { GERICHTE, LAENDER, land, vorschlagen, merken, berlinerGericht, brandenb
 import { erstellen as anschreibenErstellen } from "./anschreiben.js";
 import { ARTEN, SACHGEBIETE, anlagentyp, bezeichnung } from "./arten.js";
 
-export const VERSION = "2.8 (30.12.2026)";
+export const VERSION = "2.9 (30.12.2026)";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("../vendor/pdf.worker.min.mjs", import.meta.url).href;
 
 const $ = (s) => document.querySelector(s);
@@ -83,7 +83,27 @@ function urkundeFinden(doks) {
   return i < 0 ? 0 : i;
 }
 
+// Fehlt zu einer PDF die Signaturdatei, wird sie im Eingangsordner gesucht (gleicher Name + .pkcs7/.p7s)
+async function signaturenErgaenzen(dateien) {
+  const ohne = dateien.filter((f) => /\.pdf$/i.test(f.name) && !dateien.some((g) => istSignaturZu(f.name, g.name)));
+  if (!ohne.length || !zustand.eingang) return dateien;
+  try {
+    let recht = await zustand.eingang.queryPermission({ mode: "read" });
+    if (recht === "prompt") recht = await zustand.eingang.requestPermission({ mode: "read" }).catch(() => "denied");
+    if (recht !== "granted") return dateien;
+  } catch { return dateien; }
+  const ergaenzt = [...dateien];
+  for (const pdf of ohne) {
+    const stamm = pdf.name.replace(/\.pdf$/i, "");
+    for (const n of [`${pdf.name}.pkcs7`, `${pdf.name}.p7s`, `${stamm}.pkcs7`, `${stamm}.p7s`]) {
+      try { ergaenzt.push(await (await zustand.eingang.getFileHandle(n)).getFile()); break; } catch { /* keine */ }
+    }
+  }
+  return ergaenzt;
+}
+
 async function dateienUebernehmen(dateien, nurNeueste = false) {
+  dateien = await signaturenErgaenzen(dateien);
   let pdfs = dateien.filter((f) => /\.pdf$/i.test(f.name));
   if (!pdfs.length) return meldung("Keine PDF-Datei gefunden.", "warnung");
   const sigZu = (pdf) => dateien.find((f) => istSignaturZu(pdf.name, f.name)) || null;
@@ -355,7 +375,7 @@ async function ordnerWaehlen(k) {
 }
 
 function ordnerAnzeigen() {
-  $("#eingang-name").textContent = zustand.eingang ? zustand.eingang.name : "nicht gewählt";
+  $("#eingang-name").textContent = zustand.eingang ? zustand.eingang.name : "noch nicht gewählt: bitte einmal mit „Ordner …“ den Ordner „Signierte Dokumente“ wählen";
   $("#ziel-name").textContent = zustand.ziel ? zustand.ziel.name : (kannOrdner ? "nicht gewählt (dann ZIP-Download)" : "ZIP-Download");
 }
 
@@ -418,6 +438,19 @@ async function start() {
     lokal.schreiben("texte", texte);
   };
 
+  // Handauswahl startet im Eingangsordner („Signierte Dokumente“), wenn der Browser das kann
+  $("#datei").onclick = async (ev) => {
+    if (!("showOpenFilePicker" in window)) return;
+    ev.preventDefault();
+    const optionen = { multiple: true, types: [{ description: "Urkunde und Signatur",
+      accept: { "application/pdf": [".pdf"], "application/pkcs7-signature": [".pkcs7", ".p7s"] } }] };
+    if (zustand.eingang) optionen.startIn = zustand.eingang; else optionen.id = "eingang";
+    try {
+      const handles = await window.showOpenFilePicker(optionen);
+      zustand.vorgangName = "";
+      dateienUebernehmen(await Promise.all(handles.map((h) => h.getFile())));
+    } catch { /* abgebrochen */ }
+  };
   $("#datei").onchange = (ev) => { zustand.vorgangName = ""; dateienUebernehmen([...ev.target.files]); };
   $("#anschreiben").onchange = (ev) => {
     zustand.anschreibenDatei = ev.target.files[0] || null;
